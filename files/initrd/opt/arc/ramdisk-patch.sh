@@ -284,11 +284,27 @@ for ADDON in "${!ADDONS[@]}"; do
   # above already.
   [[ " ${SYSADDONS} " == *" ${ADDON} "* ]] && continue
   PARAMS=""
-  # setrootpw's value is root's password hash ($6$...), handed to the addon
-  # as ${2}. Single-quoted, or addons.sh would expand its $ signs; the hash
-  # alphabet has no quote in it, and anything else is not passed.
-  if [ "${ADDON}" = "setrootpw" ] && printf '%s' "${ADDONS["${ADDON}"]}" | grep -qE '^\$6\$[./A-Za-z0-9=$]+$'; then
-    PARAMS="'${ADDONS["${ADDON}"]}'"
+  # An addon's value in user-config.yml (addons.<name>) is handed to it as
+  # ${2}, for the addons that take one, and only in the form each expects:
+  #   setrootpw  root's password hash, $6$... (the addon menu writes it)
+  #   i915       the iGPU's PCI id to add, 8086:a782 or 8086a782
+  #   ups        -f or -e
+  #   beep       -m
+  # Single-quoted, or addons.sh would expand a $ in it; none of these forms
+  # has a quote in it, and a value that does not match is not passed.
+  case "${ADDON}" in
+    setrootpw) PARAM_RE='^\$6\$[./A-Za-z0-9=$]+$' ;;
+    i915) PARAM_RE='^[0-9a-fA-F]{4}:?[0-9a-fA-F]{4}$' ;;
+    ups) PARAM_RE='^-[ef]$' ;;
+    beep) PARAM_RE='^-m$' ;;
+    *) PARAM_RE='' ;;
+  esac
+  if [ -n "${PARAM_RE}" ] && [ -n "${ADDONS["${ADDON}"]}" ]; then
+    if printf '%s' "${ADDONS["${ADDON}"]}" | grep -qE "${PARAM_RE}"; then
+      PARAMS="'${ADDONS["${ADDON}"]}'"
+    else
+      echo "WARNING: ${ADDON}: its value in the config is not in the form it takes, not passed" | tee -a "${LOG_FILE}"
+    fi
   fi
   if ! isAddonAvailable "${ADDON}" "${PLATFORM}"; then
     echo "WARNING: User addon ${ADDON} not available for ${PLATFORM}, skipping" | tee -a "${LOG_FILE}"
