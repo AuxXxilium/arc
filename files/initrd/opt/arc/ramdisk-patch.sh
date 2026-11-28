@@ -284,6 +284,12 @@ for ADDON in "${!ADDONS[@]}"; do
   # above already.
   [[ " ${SYSADDONS} " == *" ${ADDON} "* ]] && continue
   PARAMS=""
+  # setrootpw's value is root's password hash ($6$...), handed to the addon
+  # as ${2}. Single-quoted, or addons.sh would expand its $ signs; the hash
+  # alphabet has no quote in it, and anything else is not passed.
+  if [ "${ADDON}" = "setrootpw" ] && printf '%s' "${ADDONS["${ADDON}"]}" | grep -qE '^\$6\$[./A-Za-z0-9=$]+$'; then
+    PARAMS="'${ADDONS["${ADDON}"]}'"
+  fi
   if ! isAddonAvailable "${ADDON}" "${PLATFORM}"; then
     echo "WARNING: User addon ${ADDON} not available for ${PLATFORM}, skipping" | tee -a "${LOG_FILE}"
     continue

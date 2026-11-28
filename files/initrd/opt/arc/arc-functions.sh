@@ -741,7 +741,47 @@ function addonSelection() {
   for ADDON in ${resp}; do
     writeConfigKey "addons.\"${ADDON}\"" "${ADDONS["${ADDON}"]}" "${USER_CONFIG_FILE}"
   done
+  [[ " ${resp} " == *" setrootpw "* ]] && setRootPwPrompt
   return
+}
+
+###############################################################################
+# setrootpw: root's password for DSM, chosen here rather than in DSM's Task
+# Scheduler, which someone who forgot the password cannot reach. Only its
+# SHA-512 crypt hash is kept (addons.setrootpw in user-config.yml); the addon
+# writes it into DSM's /etc/shadow on the next boot after it changes.
+function setRootPwPrompt() {
+  local CUR PW1 PW2 HASH
+  CUR="$(readConfigKey "addons.\"setrootpw\"" "${USER_CONFIG_FILE}")"
+  if [ -n "${CUR}" ]; then
+    dialog --backtitle "$(backtitle)" --title "setrootpw" \
+      --yesno "A root password for DSM is set.\nSet a new one?" 7 45
+    [ $? -ne 0 ] && return 0
+  fi
+  while true; do
+    dialog --backtitle "$(backtitle)" --title "setrootpw" --insecure \
+      --passwordbox "Root password for DSM\n(only its hash is kept on the loader)" 9 50 2>"${TMP_PATH}/resp"
+    [ $? -ne 0 ] && { rm -f "${TMP_PATH}/resp"; return 0; }
+    PW1="$(cat "${TMP_PATH}/resp")"
+    if [ -z "${PW1}" ]; then
+      dialog --backtitle "$(backtitle)" --title "setrootpw" --msgbox "The password must not be empty." 5 40
+      continue
+    fi
+    dialog --backtitle "$(backtitle)" --title "setrootpw" --insecure \
+      --passwordbox "Repeat the password" 8 50 2>"${TMP_PATH}/resp"
+    [ $? -ne 0 ] && { rm -f "${TMP_PATH}/resp"; return 0; }
+    PW2="$(cat "${TMP_PATH}/resp")"
+    [ "${PW1}" = "${PW2}" ] && break
+    dialog --backtitle "$(backtitle)" --title "setrootpw" --msgbox "The passwords do not match." 5 40
+  done
+  rm -f "${TMP_PATH}/resp"
+  HASH="$(printf '%s' "${PW1}" | openssl passwd -6 -stdin 2>/dev/null)"
+  PW1=""; PW2=""
+  case "${HASH}" in
+    '$6$'*) writeConfigKey "addons.\"setrootpw\"" "${HASH}" "${USER_CONFIG_FILE}" ;;
+    *) dialog --backtitle "$(backtitle)" --title "setrootpw" --msgbox "The password could not be hashed; nothing was changed." 6 50 ;;
+  esac
+  return 0
 }
 
 ###############################################################################
