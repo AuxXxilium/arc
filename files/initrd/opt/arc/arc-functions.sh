@@ -2997,12 +2997,17 @@ function formatDisks() {
     # Storage Manager included. wipefs clears both: libblkid knows every md
     # superblock version. Erasing the table, wipefs has the kernel re-read
     # it; partx -d only for the partitions a busy one kept it from dropping.
+    # The kernel's own list decides: lsblk can still show partitions wipefs
+    # has already dropped, and partx -d then finds none ("specified range
+    # <1:0> does not make sense").
     PARTS="$(lsblk -lnpo KNAME,PKNAME,TYPE 2>/dev/null | awk -v d="${I}" '$2 == d && $3 == "part" {print $1}' | sort)"
     for P in ${PARTS}; do
       wipefs -af "${P}"
     done
     wipefs -af "${I}"
-    [ -n "$(lsblk -lnpo PKNAME,TYPE 2>/dev/null | awk -v d="${I}" '$1 == d && $2 == "part"')" ] && partx -d "${I}"
+    for N in $(cat /sys/class/block/"${I##*/}"/*/partition 2>/dev/null | sort -rn); do
+      partx -d --nr "${N}" "${I}"
+    done
     if [[ "${I}" = /dev/mmc* ]]; then
       echo y | mkfs.ext4 -T largefile4 -E nodiscard "${I}"
     else
