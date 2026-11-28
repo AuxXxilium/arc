@@ -349,6 +349,26 @@ done
 CMDLINE_LINE="$(echo "${CMDLINE_LINE}" | sed 's/^ //')"
 echo "${CMDLINE_LINE}" >"${PART1_PATH}/cmdline.yml"
 
+# DSM's kernel holds 2047 bytes of command line (its bzImage's cmdline_size)
+# and redpill reads all of them. A longer line does not start DSM, or not
+# with all of it:
+# - kexec -l refuses it: kexec_file_load past 2016 bytes (it keeps 30 for
+#   elfcorehdr=), kexec_load, which kexec-tools falls back to, past 2046.
+# - On Directboot, GRUB's linux puts "BOOT_IMAGE=/zImage-dsm " in front and
+#   drops every parameter past 2024 bytes without a word.
+# The parameters go in the associative array's order, not the order they are
+# set in above, so what is dropped can be root= or sn=. Each static address
+# (network.<mac>=) takes about 85 bytes: the warning comes 128 before.
+checkCmdlineLength() {
+  local MAX="${1}"
+  if [ "${#CMDLINE_LINE}" -gt "${MAX}" ]; then
+    die "DSM's command line is ${#CMDLINE_LINE} bytes, over the ${MAX} it can be started with. Remove static addresses or user cmdline entries."
+  elif [ "${#CMDLINE_LINE}" -gt $((MAX - 128)) ]; then
+    echo -e "\033[1;33mWarning: DSM's command line is ${#CMDLINE_LINE} of the ${MAX} bytes it can be started with.\033[0m"
+    echo
+  fi
+}
+
 # Boot
 DIRECTBOOT="$(readConfigKey "directboot" "${USER_CONFIG_FILE}")"
 # hyperv joins parallels/xen here: kexec is not reliable on any of them. A
@@ -370,9 +390,21 @@ if [ "${DIRECTBOOT}" = "true" ] || echo "parallels xen hyperv" | grep -qw "${MEV
   grub-editenv "${USER_RSYSENVFILE}" set sys_board="${BOARD}"
   grub-editenv "${USER_RSYSENVFILE}" set sys_mem="${RAMTOTAL} GiB"
 
+  checkCmdlineLength 2024
   CMDLINE_DIRECT=$(echo ${CMDLINE_LINE} | sed 's/>/\\\\>/g') # Escape special chars
-  grub-editenv ${USER_GRUBENVFILE} set dsm_cmdline="${CMDLINE_DIRECT}"
-  grub-editenv ${USER_GRUBENVFILE} set next_entry="direct"
+  # The line goes to rsysenv, which grub.cfg loads for the Direct entry only
+  # and never writes. In grubenv it had some 840 bytes: that block is 1024,
+  # GRUB's own variables included, and grub-editenv keeps a block's size, so a
+  # longer line was refused while next_entry was still set, and GRUB started
+  # DSM with the previous line or none. rsysenv is padded to 4096 for it.
+  PAD=$((4096 - $(stat -c%s "${USER_RSYSENVFILE}" 2>/dev/null || echo 4096)))
+  [ "${PAD}" -gt 0 ] && printf '%*s' "${PAD}" '' | tr ' ' '#' >>"${USER_RSYSENVFILE}"
+  grub-editenv ${USER_GRUBENVFILE} unset dsm_cmdline 2>/dev/null || true
+  if ! grub-editenv "${USER_RSYSENVFILE}" set dsm_cmdline="${CMDLINE_DIRECT}" ||
+    ! grub-editenv ${USER_GRUBENVFILE} set next_entry="direct"; then
+    grub-editenv ${USER_GRUBENVFILE} unset next_entry 2>/dev/null || true
+    die "Could not write DSM's command line for Directboot."
+  fi
 
   sleep 2
 
@@ -382,6 +414,7 @@ if [ "${DIRECTBOOT}" = "true" ] || echo "parallels xen hyperv" | grep -qw "${MEV
 else
   grub-editenv ${USER_GRUBENVFILE} unset dsm_cmdline 2>/dev/null || true
   grub-editenv ${USER_GRUBENVFILE} unset next_entry 2>/dev/null || true
+  checkCmdlineLength 2046
 
   BOOTIPWAIT="$(readConfigKey "bootipwait" "${USER_CONFIG_FILE}")"
   [ -z "${BOOTIPWAIT}" ] && BOOTIPWAIT=60
