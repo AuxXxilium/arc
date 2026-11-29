@@ -218,6 +218,30 @@ function installModules() {
     done
   done
 
+  # modules.order and modprobe.d/arc-modules.conf of the package (arc-modules
+  # README, "modules.order"; the custom kernel's tgz carries the kernel's
+  # order): depmod ranks the modules that claim one device by the order, the
+  # snippet loads the specific drivers before a fallback. The package's lines,
+  # which also rank DSM's own modules on its system partition (the eudev addon
+  # merges them into DSM's tree), then the modules of this ramdisk it does not
+  # list (DSM's rd.gz modules outside the kernel tree, one added by hand), by
+  # name - what eudev builds at boot from it as well. Without one eudev falls
+  # back to the alphabet.
+  local MO="${RAMDISK_PATH}/usr/lib/modules/modules.order"
+  rm -f "${MO}" "${RAMDISK_PATH}/usr/lib/modprobe.d/arc-modules.conf" "${RAMDISK_PATH}/etc/modprobe.d/arc-modules.conf"
+  if [ -s "${UNPATH}/modules.order" ]; then
+    {
+      cat "${UNPATH}/modules.order"
+      (cd "${RAMDISK_PATH}/usr/lib/modules" && find . -path ./update -prune -o -type f -name '*.ko' -print | sed 's|^\./||' | LC_ALL=C sort)
+    } | awk 'NF && !seen[$0]++' >"${MO}"
+  fi
+  # /usr/lib/modprobe.d (/lib is usr/lib): read by eudev's kmod and by DSM's
+  # own, which does not read /etc/modprobe.d
+  if [ -f "${UNPATH}/modprobe.d/arc-modules.conf" ]; then
+    mkdir -p "${RAMDISK_PATH}/usr/lib/modprobe.d"
+    cp -f "${UNPATH}/modprobe.d/arc-modules.conf" "${RAMDISK_PATH}/usr/lib/modprobe.d/arc-modules.conf" 2>>"${LOG_FILE}"
+  fi
+
   mkdir -p "${RAMDISK_PATH}/usr/lib/firmware"
   tar -zxf "${MODULES_PATH}/firmware.tgz" -C "${RAMDISK_PATH}/usr/lib/firmware" 2>"${LOG_FILE}"
   if [ $? -ne 0 ]; then
