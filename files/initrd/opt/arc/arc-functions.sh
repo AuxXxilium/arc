@@ -334,6 +334,12 @@ function arcVersion() {
     writeConfigKey "synoinfo.\"${KEY}\"" "${VALUE}" "${USER_CONFIG_FILE}"
   done <<<"$(readConfigMap "platforms.${PLATFORM}.synoinfo" "${P_FILE}")"
   applyPasMode
+  # The PAS7700's storage mode has to be right before DSM is installed, so it
+  # is asked here, right after the version; an automated build keeps the one
+  # in the config (classic unless nvme was chosen).
+  if [ "${PLATFORM}" = "epyc7003ntb" ] && [ "${ARC_MODE}" != "automated" ]; then
+    pasModeMenu || true
+  fi
 
   KVER="$(readConfigKey "platforms.${PLATFORM}.productvers.\"${PRODUCTVER}\".kver" "${P_FILE}")"
   KPRE="$(readConfigKey "platforms.${PLATFORM}.productvers.\"${PRODUCTVER}\".kpre" "${P_FILE}")"
@@ -1978,6 +1984,10 @@ function sysinfo() {
   fi
   if [ "${DT}" = "false" ]; then
     TEXT+="\n  USB Mount: \Zb${USBMOUNT}\Zn"
+  fi
+  if [ "${PLATFORM}" = "epyc7003ntb" ]; then
+    PASMODE="$(readConfigKey "pasmode" "${USER_CONFIG_FILE}")"
+    TEXT+="\n  PAS Storage Mode: \Zb$( [ "${PASMODE}" = "nvme" ] && echo "NVMe only (dual pool)" || echo "classic (SATA/HBA)" )\Zn"
   fi
   TEXT+="\n  Fan Control: \Zb${FANCONTROL}\Zn"
   TEXT+="\n"
@@ -4013,24 +4023,27 @@ function applyPasMode() {
   local MODE
   [ "$(readConfigKey "platform" "${USER_CONFIG_FILE}")" = "epyc7003ntb" ] || return 0
   MODE="$(readConfigKey "pasmode" "${USER_CONFIG_FILE}")"
-  if [ "${MODE}" = "classic" ]; then
-    writeConfigKey "synoinfo.\"support_dual_pool\"" "no" "${USER_CONFIG_FILE}"
-    writeConfigKey "synoinfo.\"partition_curr_version\"" "9" "${USER_CONFIG_FILE}"
-  else
+  if [ "${MODE}" = "nvme" ]; then
     deleteConfigKey "synoinfo.\"support_dual_pool\"" "${USER_CONFIG_FILE}"
     deleteConfigKey "synoinfo.\"partition_curr_version\"" "${USER_CONFIG_FILE}"
+  else
+    # Classic is the default: most PAS7700 builds run on SATA/HBA or
+    # consumer NVMe without namespace management.
+    writeConfigKey "pasmode" "classic" "${USER_CONFIG_FILE}"
+    writeConfigKey "synoinfo.\"support_dual_pool\"" "no" "${USER_CONFIG_FILE}"
+    writeConfigKey "synoinfo.\"partition_curr_version\"" "9" "${USER_CONFIG_FILE}"
   fi
 }
 
 function pasModeMenu() {
   local MODE
   MODE="$(readConfigKey "pasmode" "${USER_CONFIG_FILE}")"
-  [ "${MODE}" = "classic" ] || MODE="nvme"
+  [ "${MODE}" = "nvme" ] || MODE="classic"
   dialog --backtitle "$(backtitle)" --title "PAS Storage Mode" --colors \
     --default-item "${MODE}" \
     --menu "How DSM Enterprise lays out the disks.\n\Z1Choose before installing DSM:\Zn switching an installed\nPAS7700 is not supported and can stop DSM from booting." 0 0 0 \
+    classic "Classic - SATA, SAS/HBA, consumer NVMe or mixed (default)" \
     nvme "NVMe only - DSM's dual pool on NVMe namespaces" \
-    classic "Classic - SATA, SAS/HBA, consumer NVMe or mixed" \
     2>"${TMP_PATH}/resp"
   [ $? -ne 0 ] && return 1
   resp="$(cat "${TMP_PATH}/resp" 2>/dev/null)"

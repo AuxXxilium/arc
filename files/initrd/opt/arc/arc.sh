@@ -142,7 +142,7 @@ elif [ "${ARC_MODE}" = "config" ]; then
 
         if [ "${PLATFORM}" = "epyc7003ntb" ]; then
           PASMODE="$(readConfigKey "pasmode" "${USER_CONFIG_FILE}")"
-          write_menu_value "9" "PAS Storage Mode" "$( [ "${PASMODE}" = "classic" ] && echo "classic (SATA/HBA)" || echo "NVMe only" )"
+          write_menu_value "9" "PAS Storage Mode" "$( [ "${PASMODE}" = "nvme" ] && echo "NVMe only" || echo "classic (SATA/HBA)" )"
         fi
 
         # Every platform: non-DT through disks.sh (usbportcfg=0), DT through redpill, which retypes the USB

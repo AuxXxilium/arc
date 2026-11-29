@@ -342,6 +342,10 @@ function getSysinfo() {
   if [ "${DT}" = "false" ]; then
     TEXT+="\n  USB Mount: ${USBMOUNT}"
   fi
+  if [ "${PLATFORM}" = "epyc7003ntb" ]; then
+    PASMODE="$(readConfigKey "pasmode" "${USER_CONFIG_FILE}")"
+    TEXT+="\n  PAS Storage Mode: $( [ "${PASMODE}" = "nvme" ] && echo "NVMe only (dual pool)" || echo "classic (SATA/HBA)" )"
+  fi
   TEXT+="\n  Fan Control: ${FANCONTROL}"
   TEXT+="\n"
   # Check for Controller // 104=RAID // 106=SATA // 107=SAS // 100=SCSI // c03=USB
