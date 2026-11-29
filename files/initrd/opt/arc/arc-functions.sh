@@ -4001,19 +4001,20 @@ function getdiskinfo() {
 ###############################################################################
 # Get Network Info
 function getnetinfo() {
-  BOOTIPWAIT=3
+  # Its own wait, not BOOTIPWAIT: that is the user's "Boot IP Waittime"
+  # (bootipwait, up to 60 s), which this used to overwrite with 3, so the
+  # menu and the next boot showed 3 afterwards.
+  local NETWAIT=3
   IPCON=""
   ETHX="$(find /sys/class/net/ -mindepth 1 -maxdepth 1 -name 'eth*' -exec basename {} \; | sort -V)"
   for N in ${ETHX}; do
     COUNT=0
     while true; do
+      # No carrier (or no such file): this NIC has no link, next one.
       CARRIER=$(cat "/sys/class/net/${N}/carrier" 2>/dev/null)
-      if [ "${CARRIER}" -eq 0 ]; then
-        break
-      elif [ -z "${CARRIER}" ]; then
+      if [ -z "${CARRIER}" ] || [ "${CARRIER}" -eq 0 ]; then
         break
       fi
-      COUNT=$((COUNT + 1))
       IP="$(getIP "${N}")"
       if [ -n "${IP}" ]; then
         if ! echo "${IP}" | grep -q "^169\.254\."; then
@@ -4021,6 +4022,14 @@ function getnetinfo() {
         fi
         break
       fi
+      # A link but no address (a second port nobody configured, a DHCP
+      # server that does not answer): wait NETWAIT seconds for one, then
+      # go on. The counter was never checked and there was no pause, so
+      # such a NIC spun this loop forever and the boot or automated build
+      # hung right here.
+      COUNT=$((COUNT + 1))
+      [ "${COUNT}" -ge "${NETWAIT}" ] && break
+      sleep 1
     done
   done
   IPCON="${IPCON:-noip}"
