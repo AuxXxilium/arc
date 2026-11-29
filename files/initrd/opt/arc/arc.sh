@@ -140,6 +140,11 @@ elif [ "${ARC_MODE}" = "config" ]; then
           write_menu_value "K" "Kernel" "${KERNEL}"
         fi
 
+        if [ "${PLATFORM}" = "epyc7003ntb" ]; then
+          PASMODE="$(readConfigKey "pasmode" "${USER_CONFIG_FILE}")"
+          write_menu_value "9" "PAS Storage Mode" "$( [ "${PASMODE}" = "classic" ] && echo "classic (SATA/HBA)" || echo "NVMe only" )"
+        fi
+
         # Every platform: non-DT through disks.sh (usbportcfg=0), DT through redpill, which retypes the USB
         # hosts to SATA - on 5.x, and on 4.4 where its libata guard is in (otherwise it logs why and USB
         # disks stay USB).
@@ -314,6 +319,7 @@ elif [ "${ARC_MODE}" = "config" ]; then
             NEXT="h"
             ;;
           P) fancontrolSelection; NEXT="P" ;;
+          9) pasModeMenu; NEXT="9" ;;
           v) iommuptSelection; NEXT="v" ;;
           o) dtsMenu; NEXT="o" ;;
           # Boot Section
