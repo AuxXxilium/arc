@@ -879,9 +879,11 @@ build_grub() {
 }
 
 # What the empty disk is made of. Bump the trailing layout number when
-# make_grub_disk changes what it writes.
+# make_grub_disk changes what it writes. The GRUB patch is part of it: a
+# disk made before build_grub rebuilt GRUB with it carries the old GRUB,
+# which faults on UEFI firmware with memory protection.
 grub_fingerprint() {
-  echo "${GRUB_VERSION} ${GRUB_TARGETS} ${LABEL} ${P1_SIZE} ${P2_SIZE} ${IMAGE_SIZE} 1"
+  echo "${GRUB_VERSION} ${GRUB_TARGETS} ${LABEL} ${P1_SIZE} ${P2_SIZE} ${IMAGE_SIZE} 1 $(sha256sum "${HERE}/scripts/grub-relocator-writable.patch" | cut -c1-16)"
 }
 
 # The empty disk: arc's partitions, formatted, GRUB installed for every
