@@ -120,7 +120,17 @@ if [ "${ACCESSTOKENINFO}" = "true" ]; then
   echo
 fi
 
-if readConfigMap "addons" "${USER_CONFIG_FILE}" | grep -q nvmesystem; then
+if [ "${PLATFORM}" = "epyc7003ntb" ]; then
+  # PAS7700: the system goes on NVMe drives (both storage modes) or, in
+  # classic mode, on SATA/SAS disks too. No M.2 addon is involved.
+  if [ "$(readConfigKey "pasmode" "${USER_CONFIG_FILE}")" = "nvme" ]; then
+    if [ -z "$(lsblk -dpno NAME 2>/dev/null | grep -E '^/dev/nvme[0-9]+n[0-9]+$' | grep -vx "${LOADER_DISK}")" ]; then
+      printf "\033[1;31m*** %s ***\033[0m\n" "Warning: PAS Storage Mode NVMe only needs NVMe drives for system installation."
+    fi
+  elif [ -z "$(lsblk -dpno NAME 2>/dev/null | grep -E '^/dev/(nvme[0-9]+n[0-9]+|sd[a-z]+)$' | grep -vx "${LOADER_DISK}")" ]; then
+    printf "\033[1;31m*** %s ***\033[0m\n" "Warning: Please insert at least one NVMe, SATA or SAS disk for system installation."
+  fi
+elif readConfigMap "addons" "${USER_CONFIG_FILE}" | grep -q nvmesystem; then
   [ -z "$(find /dev -maxdepth 1 -name 'nvme*' 2>/dev/null | grep -vE "${LOADER_DISK}[0-9]?$")" ] && printf "\033[1;31m*** %s ***\033[0m\n" "Warning: Please insert at least one m.2 disk for system installation."
 else
   if [ -z "$(find /dev -maxdepth 1 \( -name 'sd*' -o -name 'sg*' \) 2>/dev/null | grep -vE "${LOADER_DISK}[0-9]?$")" ]; then

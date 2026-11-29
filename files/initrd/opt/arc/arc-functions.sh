@@ -324,7 +324,7 @@ function arcVersion() {
 
   while IFS=': ' read -r ADDON _; do
     [ -z "${ADDON}" ] && continue
-    if ! isAddonAvailable "${ADDON}" "${PLATFORM}"; then
+    if ! isAddonAvailable "${ADDON}" "${PLATFORM}" || isPasM2Addon "${ADDON}"; then
       deleteConfigKey "addons.\"${ADDON}\"" "${USER_CONFIG_FILE}"
     fi
   done <<<"$(readConfigMap "addons" "${USER_CONFIG_FILE}")"
@@ -541,7 +541,7 @@ function makearc() {
   ARC_OFFLINE="$(readConfigKey "arc.offline" "${USER_CONFIG_FILE}")"
   ARC_PATCH="$(readConfigKey "arc.patch" "${USER_CONFIG_FILE}")"
   while IFS=': ' read -r ADDON _; do
-    if ! isAddonAvailable "${ADDON}" "${PLATFORM}"; then
+    if ! isAddonAvailable "${ADDON}" "${PLATFORM}" || isPasM2Addon "${ADDON}"; then
       deleteConfigKey "addons.\"${ADDON}\"" "${USER_CONFIG_FILE}"
     fi
   done <<<"$(readConfigMap "addons" "${USER_CONFIG_FILE}")"
@@ -599,6 +599,13 @@ function makearc() {
 }
 
 ###############################################################################
+# PAS7700 (epyc7003ntb): the M.2 addons an older Arc chose for it, dropped
+# from its config (see init_default_addons)
+function isPasM2Addon() {
+  [ "${PLATFORM}" = "epyc7003ntb" ] && echo "nvmesystem nvmevolume nvmecache" | grep -qw "${1}"
+}
+
+###############################################################################
 # Default Addons
 function init_default_addons() {
   initConfigKey "addons.acpid" "" "${USER_CONFIG_FILE}"
@@ -608,7 +615,13 @@ function init_default_addons() {
   initConfigKey "addons.mountloader" "" "${USER_CONFIG_FILE}"
   initConfigKey "addons.reducelogs" "" "${USER_CONFIG_FILE}"
   initConfigKey "addons.storagepanel" "" "${USER_CONFIG_FILE}"
-  if [[ "${NVMEDRIVES}" -gt 0 && "${BUS}" != "nvme" ]] || [[ "${NVMEDRIVES}" -gt 1 && "${BUS}" = "nvme" ]]; then
+  # PAS7700 (epyc7003ntb): its NVMe drives are the drive bays already, in
+  # both storage modes. nvmesystem/nvmevolume/nvmecache would patch DSM into
+  # taking M.2 drives for internal ones (their patterns match its 101205), so
+  # none of them is chosen for it.
+  if [ "${PLATFORM}" = "epyc7003ntb" ]; then
+    :
+  elif [[ "${NVMEDRIVES}" -gt 0 && "${BUS}" != "nvme" ]] || [[ "${NVMEDRIVES}" -gt 1 && "${BUS}" = "nvme" ]]; then
     if [ "${KVER:0:1}" = "5" ] && [ "${SATADRIVES}" -eq 0 ] && [ "${SASDRIVES}" -eq 0 ] && [ "${BUS}" != "sata" ]; then
       initConfigKey "addons.nvmesystem" "" "${USER_CONFIG_FILE}"
     elif [ "${KVER:0:1}" = "5" ] && [ "${SATADRIVES}" -le 1 ] && [ "${SASDRIVES}" -eq 0 ] && [ "${BUS}" = "sata" ]; then
