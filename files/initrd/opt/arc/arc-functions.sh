@@ -334,6 +334,7 @@ function arcVersion() {
     writeConfigKey "synoinfo.\"${KEY}\"" "${VALUE}" "${USER_CONFIG_FILE}"
   done <<<"$(readConfigMap "platforms.${PLATFORM}.synoinfo" "${P_FILE}")"
   applyPasMode
+  applyPasKernelSynoinfo
   # The PAS7700's storage mode has to be right before DSM is installed, so it
   # is asked here, right after the version; an automated build keeps the one
   # in the config (classic unless nvme was chosen).

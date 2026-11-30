@@ -204,6 +204,27 @@ function isCustomKernelPlatform() {
 }
 
 ###############################################################################
+# PAS7700 (epyc7003ntb) on the custom kernel: DSM Enterprise formats and mounts
+# its volumes with btrfs features of its own kernel (snap-tree and
+# converged-backref, syno_grc), which the custom kernel's btrfs does not have.
+# With these keys "no", DSM makes and mounts a plain btrfs volume. On the
+# official kernel they are removed again, so DSM's own values apply.
+# Called wherever the synoinfo or the kernel changes, and by every build.
+PASKERNELSYNOINFO=(support_btrfs_cbackref support_btrfs_syno_grc)
+function applyPasKernelSynoinfo() {
+  local KEY KERNEL
+  [ "$(readConfigKey "platform" "${USER_CONFIG_FILE}")" = "epyc7003ntb" ] || return 0
+  KERNEL="$(readConfigKey "kernel" "${USER_CONFIG_FILE}")"
+  for KEY in "${PASKERNELSYNOINFO[@]}"; do
+    if [ -n "${KERNEL}" ] && [ "${KERNEL}" != "official" ]; then
+      writeConfigKey "synoinfo.\"${KEY}\"" "no" "${USER_CONFIG_FILE}"
+    else
+      deleteConfigKey "synoinfo.\"${KEY}\"" "${USER_CONFIG_FILE}"
+    fi
+  done
+}
+
+###############################################################################
 # Get values in .conf K=V file
 # 1 - file
 # 2 - key

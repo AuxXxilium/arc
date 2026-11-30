@@ -139,6 +139,9 @@ while IFS=': ' read -r KEY VALUE; do
   [ -n "${KEY}" ] && MODULES["${KEY}"]="${VALUE}"
 done <<<"$(readConfigMap "modules" "${USER_CONFIG_FILE}")"
 
+# Every build, so a config made before or a kernel switched outside the menu
+# gets the PAS7700's custom-kernel keys right too.
+applyPasKernelSynoinfo
 while IFS=': ' read -r KEY VALUE; do
   [ -n "${KEY}" ] && SYNOINFO["${KEY}"]="${VALUE}"
 done <<<"$(readConfigMap "synoinfo" "${USER_CONFIG_FILE}")"
@@ -345,6 +348,17 @@ for KEY in "${!SYNOINFO[@]}"; do
   _set_conf_kv "${RAMDISK_PATH}/etc/synoinfo.conf" "${KEY}" "${SYNOINFO[${KEY}]}" || exit 1
   _set_conf_kv "${RAMDISK_PATH}/etc.defaults/synoinfo.conf" "${KEY}" "${SYNOINFO[${KEY}]}" || exit 1
 done
+# Back on the official kernel the PAS7700's custom-kernel keys are gone from
+# the user's synoinfo, but an installed DSM still holds the "no" an earlier
+# build gave it. misc sets what this file lists on the installed system, so
+# it gets DSM's own values (from this ramdisk, still unpatched for them).
+if [ "${PLATFORM}" = "epyc7003ntb" ] && [ "${KERNEL}" = "official" ]; then
+  for KEY in "${PASKERNELSYNOINFO[@]}"; do
+    [ -n "${SYNOINFO[${KEY}]}" ] && continue
+    VALUE="$(_get_conf_kv "${RAMDISK_PATH}/etc.defaults/synoinfo.conf" "${KEY}")"
+    [ -n "${VALUE}" ] && echo "${KEY}=\"${VALUE}\"" >>"${RAMDISK_PATH}/addons/synoinfo.conf"
+  done
+fi
 if [ ! -x "${RAMDISK_PATH}/usr/bin/get_key_value" ]; then
   rm -rf "${RAMDISK_PATH}/usr/bin/get_key_value"
   printf '#!/bin/sh\n%s\n_get_conf_kv "$@"' "$(declare -f _get_conf_kv)" >"${RAMDISK_PATH}/usr/bin/get_key_value"

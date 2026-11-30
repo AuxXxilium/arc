@@ -298,6 +298,7 @@ elif [ "${ARC_MODE}" = "config" ]; then
             if [ -n "${resp}" ] && [ "${resp}" != "${KERNEL}" ]; then
               KERNEL="${resp}"
               writeConfigKey "kernel" "${KERNEL}" "${USER_CONFIG_FILE}"
+              applyPasKernelSynoinfo
               dialog --backtitle "$(backtitle)" --title "Kernel" \
                 --infobox "Switching Kernel to ${KERNEL}! Stay patient..." 3 60
               if [ "${ODP}" = "true" ]; then
