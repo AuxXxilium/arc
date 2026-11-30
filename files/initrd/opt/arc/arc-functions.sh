@@ -290,8 +290,10 @@ function arcVersion() {
         KERNEL="$(readConfigKey "kernel" "${USER_CONFIG_FILE}")"
         KOPTS=("official" "Synology stock kernel (${KVER})")
         [ -f "${CUSTOM_PATH}/bzImage-${PLATFORM}-${KPRE:+${KPRE}-}${KVER}-legacy.gz" ] && KOPTS+=("legacy" "hybrid cpu support, better hardware support, optimized")
+        KMSG="You selected a Linux 5.x based platform and DSM ${PRODUCTVER}!\nA custom kernel is available for this combination."
+        [ "${PLATFORM}" = "epyc7003ntb" ] && KMSG="${KMSG}\n\n${PASKERNELNOTE}"
         dialog --backtitle "$(backtitle)" --title "Custom Kernel" --colors \
-          --default-item "${KERNEL}" --menu "You selected a Linux 5.x based platform and DSM ${PRODUCTVER}!\nA custom kernel is available for this combination.\n\nChoose a kernel:" 0 0 0 \
+          --default-item "${KERNEL}" --menu "${KMSG}\n\nChoose a kernel:" 0 0 0 \
           "${KOPTS[@]}" \
           2>"${TMP_PATH}/resp"
         resp="$(cat "${TMP_PATH}/resp" 2>/dev/null)"

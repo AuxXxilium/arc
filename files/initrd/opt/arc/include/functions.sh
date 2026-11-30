@@ -225,6 +225,20 @@ function applyPasKernelSynoinfo() {
 }
 
 ###############################################################################
+# PAS7700: the kernel is chosen once, before DSM is installed. Volumes made on
+# the official kernel use btrfs features the custom kernel cannot mount, and
+# DSM is not meant to change kernels under its volumes either way.
+PASKERNELNOTE="\Z1PAS7700: choose the kernel before installing DSM.\Zn\nSwitching between the official and the custom kernel\nafterwards is not supported: the volumes can stop working."
+
+# Ask before the kernel of a PAS7700 changes
+# Return 0 to go on, 1 to keep the current kernel
+function confirmPasKernelSwitch() {
+  [ "$(readConfigKey "platform" "${USER_CONFIG_FILE}")" = "epyc7003ntb" ] || return 0
+  dialog --backtitle "$(backtitle)" --title "Kernel" --colors --defaultno \
+    --yesno "${PASKERNELNOTE}\n\nOnly go on if DSM is not installed yet,\nor its disks are to be wiped. Switch the kernel?" 0 0
+}
+
+###############################################################################
 # Get values in .conf K=V file
 # 1 - file
 # 2 - key

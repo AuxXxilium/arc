@@ -290,12 +290,14 @@ elif [ "${ARC_MODE}" = "config" ]; then
             KPRE="$(readConfigKey "platforms.${PLATFORM}.productvers.\"${PRODUCTVER}\".kpre" "${P_FILE}")"
             KOPTS=("official" "Synology stock kernel (${KVER})")
             [ -f "${CUSTOM_PATH}/bzImage-${PLATFORM}-${KPRE:+${KPRE}-}${KVER}-legacy.gz" ] && KOPTS+=("legacy" "hybrid cpu support, better hardware support, optimized")
+            KMSG="Choose a kernel:"
+            [ "${PLATFORM}" = "epyc7003ntb" ] && KMSG="${PASKERNELNOTE}\n\n${KMSG}"
             dialog --backtitle "$(backtitle)" --title "Kernel" --colors \
-              --default-item "${KERNEL}" --menu "Choose a kernel:" 0 0 0 \
+              --default-item "${KERNEL}" --menu "${KMSG}" 0 0 0 \
               "${KOPTS[@]}" \
               2>"${TMP_PATH}/resp"
             resp="$(cat "${TMP_PATH}/resp" 2>/dev/null)"
-            if [ -n "${resp}" ] && [ "${resp}" != "${KERNEL}" ]; then
+            if [ -n "${resp}" ] && [ "${resp}" != "${KERNEL}" ] && confirmPasKernelSwitch; then
               KERNEL="${resp}"
               writeConfigKey "kernel" "${KERNEL}" "${USER_CONFIG_FILE}"
               applyPasKernelSynoinfo
