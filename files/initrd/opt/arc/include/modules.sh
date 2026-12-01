@@ -191,12 +191,27 @@ function installModules() {
   local KVERP=${2}
 
   if [ -z "${PLATFORM}" ] || [ -z "${KVERP}" ]; then
-    echo "ERROR: Platform or Kernel Version not defined" >"${LOG_FILE}"
+    echo "ERROR: Platform or Kernel Version not defined" >>"${LOG_FILE}"
     return 1
   fi
-  local MLIST ODP
+  local MLIST ODP DEPLIST M
   shift 2
   MLIST="${*}"
+
+  # The selected modules' dependencies, read from the package being built
+  # rather than taken from the saved list: a list saved with an older package
+  # misses what a newer one needs, and the module then fails in DSM with
+  # "Unknown symbol" (snd-hda-codec-generic needs ledtrig-audio since the
+  # modules are built from source, so the onboard codec stayed unbound and
+  # its amplifier off). Before the unpack below: getdepends unpacks into the
+  # same folder and removes it again.
+  DEPLIST="$(getdepends "${PLATFORM}" "${KVERP}" ${MLIST} | tr '\n' ' ')"
+  for M in ${DEPLIST}; do
+    if [[ " ${MLIST} " != *" ${M} "* ]]; then
+      MLIST="${MLIST} ${M}"
+      echo "modules: ${M} added, a selected module depends on it" >>"${LOG_FILE}"
+    fi
+  done
 
   UNPATH="${TMP_PATH}/modules"
   unpackModules "${PLATFORM}" "${KVERP}"
@@ -243,7 +258,7 @@ function installModules() {
   fi
 
   mkdir -p "${RAMDISK_PATH}/usr/lib/firmware"
-  tar -zxf "${MODULES_PATH}/firmware.tgz" -C "${RAMDISK_PATH}/usr/lib/firmware" 2>"${LOG_FILE}"
+  tar -zxf "${MODULES_PATH}/firmware.tgz" -C "${RAMDISK_PATH}/usr/lib/firmware" 2>>"${LOG_FILE}"
   if [ $? -ne 0 ]; then
     return 1
   fi
