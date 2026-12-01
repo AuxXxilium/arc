@@ -145,6 +145,14 @@ applyPasKernelSynoinfo
 while IFS=': ' read -r KEY VALUE; do
   [ -n "${KEY}" ] && SYNOINFO["${KEY}"]="${VALUE}"
 done <<<"$(readConfigMap "synoinfo" "${USER_CONFIG_FILE}")"
+# PAS7700: no SSD cache. DSM Enterprise ships support_ssd_cache "no" (an
+# all-flash model); with "yes" its checks pass but creating a cache fails
+# without a reason and rolls back. "no" here also takes back a "yes" set in
+# the synoinfo editor, on the installed DSM too (misc applies this list).
+if [ "${PLATFORM}" = "epyc7003ntb" ]; then
+  [ "${SYNOINFO[support_ssd_cache]}" = "no" ] || echo "PAS7700: SSD cache not supported, support_ssd_cache=no" >>"${LOG_FILE}"
+  SYNOINFO["support_ssd_cache"]="no"
+fi
 
 # Patches (diff -Naru OLDFILE NEWFILE > xxx.patch)
 PATCHES=(

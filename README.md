@@ -65,7 +65,9 @@ Two systems, two jobs: **Arc prepares DSM**, and **DSM runs your NAS**. Arc buil
 | `epyc7002` | 5.10.55 | 7.2, 7.3, 7.4 | 7.2, 7.3, 7.4 |
 | `geminilakenk`, `r1000nk`, `v1000nk` | 5.10.55 | 7.2, 7.3, 7.4 | 7.3, 7.4 |
 | `epyc7003`, `icelaked` | 5.10.55 | 7.4 | 7.4 |
-| `epyc7003ntb` | 5.10.55 | 7.4 | — |
+| `epyc7003ntb` | 5.10.55 | 7.4 | 7.4 |
+
+`epyc7003ntb` is the PAS7700 on DSM Enterprise, in Arc only. An SSD cache is not supported on it.
 
 The platforms and models come from [arc-configs](https://github.com/AuxXxilium/arc-configs); the menu shows which models fit the machine.
 

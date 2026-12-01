@@ -1398,7 +1398,11 @@ function synoinfoMenu() {
         MSG+=" * \Z4support_glusterfs=yes\Zn\n    GlusterFS in DSM.\n"
         MSG+=" * \Z4support_sriov=yes\Zn\n    SR-IOV Support in DSM.\n"
         MSG+=" * \Z4support_disk_performance_test=yes\Zn\n    Disk Performance Test in DSM.\n"
-        MSG+=" * \Z4support_ssd_cache=yes\Zn\n    Enable SSD Cache for unsupported Device.\n"
+        if [ "${PLATFORM}" = "epyc7003ntb" ]; then
+          MSG+=" * \Z4support_ssd_cache\Zn\n    \Z1Not supported on the PAS7700:\Zn the build always sets it to no.\n"
+        else
+          MSG+=" * \Z4support_ssd_cache=yes\Zn\n    Enable SSD Cache for unsupported Device.\n"
+        fi
         #MSG+=" * \Z4support_diffraid=yes\Zn\n    TO-DO.\n"
         #MSG+=" * \Z4support_config_swap=yes\Zn\n    TO-DO.\n"
         MSG+="\nEnter the Parameter Name and Value you want to add.\n"
@@ -2004,6 +2008,7 @@ function sysinfo() {
   if [ "${PLATFORM}" = "epyc7003ntb" ]; then
     PASMODE="$(readConfigKey "pasmode" "${USER_CONFIG_FILE}")"
     TEXT+="\n  PAS Storage Mode: \Zb$( [ "${PASMODE}" = "nvme" ] && echo "NVMe only (dual pool)" || echo "classic (SATA/HBA)" )\Zn"
+    TEXT+="\n  SSD Cache: \Zbnot supported\Zn"
   fi
   TEXT+="\n  Fan Control: \Zb${FANCONTROL}\Zn"
   TEXT+="\n"
@@ -4057,7 +4062,7 @@ function pasModeMenu() {
   [ "${MODE}" = "nvme" ] || MODE="classic"
   dialog --backtitle "$(backtitle)" --title "PAS Storage Mode" --colors \
     --default-item "${MODE}" \
-    --menu "How DSM Enterprise lays out the disks.\n\Z1Choose before installing DSM:\Zn switching an installed\nPAS7700 is not supported and can stop DSM from booting." 0 0 0 \
+    --menu "How DSM Enterprise lays out the disks.\n\Z1Choose before installing DSM:\Zn switching an installed\nPAS7700 is not supported and can stop DSM from booting.\nAn SSD cache is not supported in either mode." 0 0 0 \
     classic "Classic - SATA, SAS/HBA, consumer NVMe or mixed (default)" \
     nvme "NVMe only - DSM's dual pool on NVMe namespaces" \
     2>"${TMP_PATH}/resp"
