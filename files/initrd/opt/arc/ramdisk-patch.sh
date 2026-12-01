@@ -336,12 +336,9 @@ if ! gzip -dc "${LKMS_PATH}/rp-${PLATFORM}-${KPRE:+${KPRE}-}${KVER}-${LKM}.ko.gz
 fi
 
 
-# Copying modulelist
-if [ -f "${USER_UP_PATH}/modulelist" ]; then
-  cp -f "${USER_UP_PATH}/modulelist" "${RAMDISK_PATH}/addons/modulelist"
-else
-  cp -f "${ARC_PATH}/include/modulelist" "${RAMDISK_PATH}/addons/modulelist"
-fi
+# The modulelist eudev reads on a stock kernel, to pick the drivers that go
+# to DSM: Arc's own, as arx has no setting for it either
+cp -f "${ARC_PATH}/include/modulelist" "${RAMDISK_PATH}/addons/modulelist"
 
 # Patch synoinfo.conf
 echo -n "" >"${RAMDISK_PATH}/addons/synoinfo.conf"

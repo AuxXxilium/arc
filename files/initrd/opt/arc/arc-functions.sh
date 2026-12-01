@@ -930,96 +930,25 @@ function sortnetifMenu() {
 }
 
 ###############################################################################
-# Modules: every module of the package goes into the loader, as arx does;
-# what is left to choose is whether the GPU drivers go with them.
-function modulesMenu() {
+# GPU Modules: every module of the package goes into the loader, as arx does;
+# the one choice is whether the GPU drivers go with them (nogpumodules).
+function gpuModulesSwitch() {
   local NOGPU MSG
-  while true; do
-    NOGPU="$(readConfigKey "nogpumodules" "${USER_CONFIG_FILE}")"
-    rm -f "${TMP_PATH}/menu"
-    {
-      echo "1 \"GPU Modules: $( [ "${NOGPU}" = "true" ] && echo "left out" || echo "included" )\""
-      echo "2 \"Edit Moduleslist for Modules copied to DSM\""
-      echo "3 \"Blacklist Modules to prevent loading in DSM\""
-      echo "4 \"Unload Modules at Boot: $( [ "$(readConfigKey "modulesunload" "${USER_CONFIG_FILE}")" = "true" ] && echo "enabled" || echo "disabled" )\""
-    } >"${TMP_PATH}/menu"
-    dialog --backtitle "$(backtitle)" --title "Modules" \
-      --cancel-label "Exit" --menu "Every module of the loader is included." 0 0 0 --file "${TMP_PATH}/menu" \
-      2>"${TMP_PATH}/resp"
-    [ $? -ne 0 ] && break
-    case "$(cat "${TMP_PATH}/resp" 2>/dev/null)" in
-    1)
-      MSG=""
-      MSG+="Leave out the GPU drivers (i915, xe, amdgpu, radeon, nouveau, nvidia, ast,\n"
-      MSG+="mgag200 and the virtual ones) and what only they need.\n"
-      MSG+="This can help when a GPU driver stops DSM from booting, or a GPU is passed\n"
-      MSG+="to a VM. DSM then has no driver for the GPU.\n\n"
-      MSG+="Currently: \Z4$( [ "${NOGPU}" = "true" ] && echo "left out" || echo "included" )\Zn\n\n"
-      MSG+="$( [ "${NOGPU}" = "true" ] && echo "Include them again" || echo "Leave them out" )?"
-      dialog --backtitle "$(backtitle)" --title "GPU Modules" --colors \
-        --yesno "${MSG}" 13 80
-      [ $? -ne 0 ] && continue
-      [ "${NOGPU}" = "true" ] && NOGPU="false" || NOGPU="true"
-      writeConfigKey "nogpumodules" "${NOGPU}" "${USER_CONFIG_FILE}"
-      resetBuild
-      ;;
-    2)
-      if [ -f ${USER_UP_PATH}/modulelist ]; then
-        cp -f "${USER_UP_PATH}/modulelist" "${TMP_PATH}/modulelist.tmp"
-      else
-        cp -f "${ARC_PATH}/include/modulelist" "${TMP_PATH}/modulelist.tmp"
-      fi
-      while true; do
-        dialog --backtitle "$(backtitle)" --title "Edit with caution" \
-          --ok-label "Save" --cancel-label "Exit" \
-          --editbox "${TMP_PATH}/modulelist.tmp" 0 0 2>"${TMP_PATH}/modulelist.user"
-        [ $? -ne 0 ] && break
-        [ ! -d "${USER_UP_PATH}" ] && mkdir -p "${USER_UP_PATH}"
-        mv -f "${TMP_PATH}/modulelist.user" "${USER_UP_PATH}/modulelist"
-        dos2unix "${USER_UP_PATH}/modulelist" 2>/dev/null
-        resetBuild
-        break
-      done
-      ;;
-    3)
-      # modprobe.blacklist
-      MSG=""
-      MSG+="The blacklist is used to prevent the kernel from loading specific modules.\n"
-      MSG+="The blacklist is a list of module names separated by ','.\n"
-      MSG+="For example: \Z4evbug,cdc_ether\Zn\n"
-      while true; do
-        modblacklist="$(readConfigKey "modblacklist" "${USER_CONFIG_FILE}")"
-        dialog --backtitle "$(backtitle)" --title "Modules" --colors \
-          --inputbox "${MSG}" 12 70 "${modblacklist}" \
-          2>"${TMP_PATH}/resp"
-        [ $? -ne 0 ] && break
-        VALUE="$(cat "${TMP_PATH}/resp")"
-        if echo "${VALUE}" | grep -q " "; then
-          dialog --backtitle "$(backtitle)" --title "Modules/Cmdline" \
-            --yesno "Invalid list, No spaces should appear, retry?" 0 0
-          [ $? -eq 0 ] && continue || break
-        fi
-        writeConfigKey "modblacklist" "${VALUE}" "${USER_CONFIG_FILE}"
-        break
-      done
-      ;;
-    4)
-      MODULESUNLOAD="$(readConfigKey "modulesunload" "${USER_CONFIG_FILE}")"
-      MSG=""
-      MSG+="Unload the network and graphics drivers just before the DSM Kernel is booted.\n"
-      MSG+="This can help hardware that DSM does not reinitialize cleanly, but it can also\n"
-      MSG+="hang the boot on some systems.\n\n"
-      MSG+="Currently: \Z4$( [ "${MODULESUNLOAD}" = "true" ] && echo "enabled" || echo "disabled" )\Zn\n\n"
-      MSG+="$( [ "${MODULESUNLOAD}" = "true" ] && echo "Disable" || echo "Enable" ) it?"
-      dialog --backtitle "$(backtitle)" --title "Unload Modules at Boot" --colors \
-        --yesno "${MSG}" 12 70
-      [ $? -ne 0 ] && continue
-      [ "${MODULESUNLOAD}" = "true" ] && MODULESUNLOAD="false" || MODULESUNLOAD="true"
-      writeConfigKey "modulesunload" "${MODULESUNLOAD}" "${USER_CONFIG_FILE}"
-      ;;
-    esac
-  done
-  return
+  NOGPU="$(readConfigKey "nogpumodules" "${USER_CONFIG_FILE}")"
+  MSG=""
+  MSG+="Every driver module of the loader goes into DSM. This leaves out the GPU\n"
+  MSG+="drivers (i915, xe, amdgpu, radeon, nouveau, nvidia, ast, mgag200 and the\n"
+  MSG+="virtual ones) and what only they need.\n"
+  MSG+="It can help when a GPU driver stops DSM from booting, or a GPU is passed to\n"
+  MSG+="a VM. DSM then has no driver for the GPU.\n\n"
+  MSG+="Currently: \Z4$( [ "${NOGPU}" = "true" ] && echo "left out" || echo "included" )\Zn\n\n"
+  MSG+="$( [ "${NOGPU}" = "true" ] && echo "Include them again" || echo "Leave them out" )?"
+  dialog --backtitle "$(backtitle)" --title "GPU Modules" --colors \
+    --yesno "${MSG}" 14 80
+  [ $? -ne 0 ] && return 0
+  [ "${NOGPU}" = "true" ] && NOGPU="false" || NOGPU="true"
+  writeConfigKey "nogpumodules" "${NOGPU}" "${USER_CONFIG_FILE}"
+  resetBuild
 }
 
 ###############################################################################
@@ -1038,6 +967,7 @@ function cmdlineMenu() {
     echo "8 \"CPU Performance Optimization\""                                                   >>"${TMP_PATH}/menu"
     echo "9 \"Kernelpanic Behavior\""                                                           >>"${TMP_PATH}/menu"
     echo "a \"MSI Board Fix: $([ "${MSIFIX}" = "true" ] && echo "enabled" || echo "disabled")\""            >>"${TMP_PATH}/menu"
+    echo "b \"Unload Modules at Boot: $([ "$(readConfigKey "modulesunload" "${USER_CONFIG_FILE}")" = "true" ] && echo "enabled" || echo "disabled")\"" >>"${TMP_PATH}/menu"
     dialog --backtitle "$(backtitle)" --title "Cmdline"  --cancel-label "Exit" --menu "Choose an Option (Only edit Cmdline if you know what you do)" 0 0 0 \
       --file "${TMP_PATH}/menu" 2>"${TMP_PATH}/resp"
     [ $? -ne 0 ] && break
@@ -1276,6 +1206,20 @@ function cmdlineMenu() {
         dialog --backtitle "$(backtitle)" --title "MSI Board Fix" \
           --aspect 18 --msgbox "MSI Board Fix is $([ "${MSIFIX}" = "true" ] && echo "enabled" || echo "disabled").\n\nSerial Console Port is set to $([ "${MSIFIX}" = "true" ] && echo "0x2e8" || echo "0x3f8")." 0 0
         resetBuildstatus
+        ;;
+      b)
+        MODULESUNLOAD="$(readConfigKey "modulesunload" "${USER_CONFIG_FILE}")"
+        MSG=""
+        MSG+="Unload the network and graphics drivers just before the DSM Kernel is booted.\n"
+        MSG+="This can help hardware that DSM does not reinitialize cleanly, but it can also\n"
+        MSG+="hang the boot on some systems.\n\n"
+        MSG+="Currently: \Z4$( [ "${MODULESUNLOAD}" = "true" ] && echo "enabled" || echo "disabled" )\Zn\n\n"
+        MSG+="$( [ "${MODULESUNLOAD}" = "true" ] && echo "Disable" || echo "Enable" ) it?"
+        dialog --backtitle "$(backtitle)" --title "Unload Modules at Boot" --colors \
+          --yesno "${MSG}" 12 80
+        [ $? -ne 0 ] && continue
+        [ "${MODULESUNLOAD}" = "true" ] && MODULESUNLOAD="false" || MODULESUNLOAD="true"
+        writeConfigKey "modulesunload" "${MODULESUNLOAD}" "${USER_CONFIG_FILE}"
         ;;
       *)
         break

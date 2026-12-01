@@ -101,7 +101,7 @@ elif [ "${ARC_MODE}" = "config" ]; then
       if [ "${ARCOPTS}" = "true" ]; then
         write_menu "5" "\Z1Hide Arc Options\Zn"
         write_menu "b" "Addons"
-        write_menu "d" "Modules"
+        write_menu_value "d" "GPU Modules" "$( [ "$(readConfigKey "nogpumodules" "${USER_CONFIG_FILE}")" = "true" ] && echo "left out" || echo "included" )"
         write_menu_value "e" "Version" "${PRODUCTVER:-unknown}"
         write_menu_value "p" "SN/Mac" "$( [ "${ARC_PATCH}" = "true" ] && echo "Arc" || [ "${ARC_PATCH}" = "user" ] && echo "User" || echo "Random" )"
 
@@ -265,7 +265,7 @@ elif [ "${ARC_MODE}" = "config" ]; then
             NEXT="5"
             ;;
           b) addonMenu; NEXT="b" ;;
-          d) modulesMenu; NEXT="d" ;;
+          d) gpuModulesSwitch; NEXT="d" ;;
           e)
             # shellcheck disable=SC2034 # read by arcVersion
             ONLYVERSION="true"
