@@ -128,16 +128,11 @@ fi
 
 # Read addons, modules and synoinfo
 declare -A ADDONS
-declare -A MODULES
 declare -A SYNOINFO
 
 while IFS=': ' read -r KEY VALUE; do
   [ -n "${KEY}" ] && ADDONS["${KEY}"]="${VALUE}"
 done <<<"$(readConfigMap "addons" "${USER_CONFIG_FILE}")"
-
-while IFS=': ' read -r KEY VALUE; do
-  [ -n "${KEY}" ] && MODULES["${KEY}"]="${VALUE}"
-done <<<"$(readConfigMap "modules" "${USER_CONFIG_FILE}")"
 
 # Every build, so a config made before or a kernel switched outside the menu
 # gets the PAS7700's custom-kernel keys right too.
@@ -334,7 +329,7 @@ done
 
 # Extract modules to ramdisk
 [ "${ARC_MODE}" != "dsm" ] && echo -e ">> Ramdisk: install modules"
-installModules "${PLATFORM}" "${KPRE:+${KPRE}-}${KVER}" "${!MODULES[@]}" || exit 1
+installModules "${PLATFORM}" "${KPRE:+${KPRE}-}${KVER}" || exit 1
 if ! gzip -dc "${LKMS_PATH}/rp-${PLATFORM}-${KPRE:+${KPRE}-}${KVER}-${LKM}.ko.gz" >"${RAMDISK_PATH}/usr/lib/modules/redpill.ko" 2>>"${LOG_FILE}"; then
   echo "ERROR: redpill LKM not found: rp-${PLATFORM}-${KPRE:+${KPRE}-}${KVER}-${LKM}.ko.gz" | tee -a "${LOG_FILE}"
   exit 1

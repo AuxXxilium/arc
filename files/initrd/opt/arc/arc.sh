@@ -307,10 +307,6 @@ elif [ "${ARC_MODE}" = "config" ]; then
                 ODP="false"
                 writeConfigKey "odp" "${ODP}" "${USER_CONFIG_FILE}"
               fi
-              if [ -n "${PLATFORM}" ] && [ -n "${KPRE:+${KPRE}-}${KVER}" ]; then
-                writeConfigKey "modules" "{}" "${USER_CONFIG_FILE}"
-                mergeConfigModules "$(getAllModules "${PLATFORM}" "${KPRE:+${KPRE}-}${KVER}" | awk '{print $1}')" "${USER_CONFIG_FILE}"
-              fi
               resetBuild
             fi
             NEXT="K"

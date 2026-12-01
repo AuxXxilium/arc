@@ -102,7 +102,18 @@ initConfigKey "layout" "" "${USER_CONFIG_FILE}"
 initConfigKey "lkm" "prod" "${USER_CONFIG_FILE}"
 initConfigKey "modblacklist" "evbug,cdc_ether" "${USER_CONFIG_FILE}"
 initConfigKey "modulesunload" "false" "${USER_CONFIG_FILE}"
-initConfigKey "modules" "{}" "${USER_CONFIG_FILE}"
+# Every module of the package goes into the build now (include/modules.sh,
+# installModules); the saved selection is gone. A selection without any GPU
+# driver (GPU modules deselected, or only the loaded ones kept on a machine
+# without one) becomes the GPU switch, so that build stays as it was.
+if [ -n "$(readConfigMap "modules" "${USER_CONFIG_FILE}" 2>/dev/null)" ]; then
+  if [ -z "$(readConfigKey "nogpumodules" "${USER_CONFIG_FILE}")" ] &&
+    ! readConfigMap "modules" "${USER_CONFIG_FILE}" | grep -qE '^(update/)?(i915|xe|amdgpu|radeon|nouveau|nvidia|ast|mgag200)[:[:space:]]'; then
+    writeConfigKey "nogpumodules" "true" "${USER_CONFIG_FILE}"
+  fi
+fi
+deleteConfigKey "modules" "${USER_CONFIG_FILE}"
+initConfigKey "nogpumodules" "false" "${USER_CONFIG_FILE}"
 initConfigKey "model" "" "${USER_CONFIG_FILE}"
 initConfigKey "network" "{}" "${USER_CONFIG_FILE}"
 initConfigKey "platform" "" "${USER_CONFIG_FILE}"

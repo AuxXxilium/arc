@@ -53,7 +53,7 @@ function packModules() {
 MODULE_DIRS=("update" "")
 
 ###############################################################################
-# GPU drivers offered by the "Deselect GPU Modules" entry of the modules menu.
+# GPU drivers the "GPU Modules" switch of the modules menu leaves out (nogpumodules).
 # Only the top level drivers are listed, getdepends pulls in what they need
 # (drm, drm_kms_helper, ttm, video, ...) and skips the ones a platform's tgz
 # does not carry.
@@ -150,42 +150,37 @@ function getAllModules() {
 }
 
 ###############################################################################
-# Return list of loaded modules
+# The GPU drivers to leave out with "nogpumodules": the GPUMODULES of the
+# package and what they depend on, less what any other module of the package
+# still needs (i2c-algo-bit, which igb uses too, stays). Printed one per line,
+# with the folder prefix installModules matches against.
 # 1 - Platform
 # 2 - Kernel Version
-function getLoadedModules() {
-  local PLATFORM=${1}
-  local PKVER=${2}
-
-  if [ -z "${PLATFORM}" ] || [ -z "${PKVER}" ]; then
-    return 1
-  fi
-
-  UNPATH="${TMP_PATH}/lib/modules/$(uname -r)"
-  unpackModules "${PLATFORM}" "${PKVER}" "${UNPATH}"
-  depmod -a -b "${TMP_PATH}" >/dev/null 2>&1
-
-  ALL_KO=$(
-    find /sys/devices -name modalias -exec cat {} \; | while read -r modalias; do
-      modprobe -d "${TMP_PATH}" --resolve-alias "${modalias}" 2>/dev/null
-    done | sort -u
-  )
-  rm -rf "${UNPATH}"
-
-  ALL_DEPS=""
-  for M in ${ALL_KO}; do
-    ALL_DEPS="${ALL_DEPS} $(getdepends "${PLATFORM}" "${PKVER}" "${M}")"
+function gpuModulesDrop() {
+  local PLATFORM=${1} KVERP=${2} GPU KEEP NEED M
+  GPU=" $(getdepends "${PLATFORM}" "${KVERP}" "${GPUMODULES[@]}" | tr '
+' ' ') "
+  [ -z "${GPU// /}" ] && return 0
+  KEEP=""
+  for M in $(getAllModules "${PLATFORM}" "${KVERP}" | awk '{print $1}'); do
+    [[ "${GPU}" == *" ${M} "* ]] || KEEP="${KEEP} ${M}"
   done
-
-  echo "${ALL_DEPS}" | tr ' ' '\n' | grep -v '^$' | sort -u
-  return 0
+  NEED=" $(getdepends "${PLATFORM}" "${KVERP}" ${KEEP} | tr '
+' ' ') "
+  for M in ${GPU}; do
+    [[ "${NEED}" == *" ${M} "* ]] || echo "${M}"
+  done
 }
 
 ###############################################################################
-# Return list of all modules available
+# Put the package's modules into the ramdisk: every one of them, as arx does,
+# so nothing a module needs can be missing. A saved selection went stale with
+# every new package (snd-hda-codec-generic needs ledtrig-audio since the
+# modules are built from source, and a list saved before missed it: "Unknown
+# symbol" in DSM, the onboard codec unbound, no beep). The one choice is
+# "nogpumodules": the GPU drivers and what only they need are left out.
 # 1 - Platform
 # 2 - Kernel Version
-# 3 - Module list
 function installModules() {
   local PLATFORM=${1}
   local KVERP=${2}
@@ -194,42 +189,36 @@ function installModules() {
     echo "ERROR: Platform or Kernel Version not defined" >>"${LOG_FILE}"
     return 1
   fi
-  local MLIST ODP DEPLIST M
-  shift 2
-  MLIST="${*}"
+  local ODP DROP M N
 
-  # The selected modules' dependencies, read from the package being built
-  # rather than taken from the saved list: a list saved with an older package
-  # misses what a newer one needs, and the module then fails in DSM with
-  # "Unknown symbol" (snd-hda-codec-generic needs ledtrig-audio since the
-  # modules are built from source, so the onboard codec stayed unbound and
-  # its amplifier off). Before the unpack below: getdepends unpacks into the
-  # same folder and removes it again.
-  DEPLIST="$(getdepends "${PLATFORM}" "${KVERP}" ${MLIST} | tr '\n' ' ')"
-  for M in ${DEPLIST}; do
-    if [[ " ${MLIST} " != *" ${M} "* ]]; then
-      MLIST="${MLIST} ${M}"
-      echo "modules: ${M} added, a selected module depends on it" >>"${LOG_FILE}"
-    fi
-  done
+  # Before the unpack below: getdepends and getAllModules unpack into the
+  # same folder and remove it again.
+  DROP=""
+  if [ "$(readConfigKey "nogpumodules" "${USER_CONFIG_FILE}")" = "true" ]; then
+    DROP=" $(gpuModulesDrop "${PLATFORM}" "${KVERP}" | tr '
+' ' ') "
+    echo "modules: GPU modules left out:${DROP% }" >>"${LOG_FILE}"
+  fi
 
   UNPATH="${TMP_PATH}/modules"
   unpackModules "${PLATFORM}" "${KVERP}"
 
   ODP="$(readConfigKey "odp" "${USER_CONFIG_FILE}")"
   for D in "${MODULE_DIRS[@]}"; do
-    for F in $(LC_ALL=C printf '%s\n' ${UNPATH}/${D:+${D}/}*.ko | sort -V); do
+    for F in $(LC_ALL=C printf '%s
+' ${UNPATH}/${D:+${D}/}*.ko | sort -V); do
       [ ! -e "${F}" ] && continue
       M=$(basename "${F}")
-      [ "${ODP}" = "true" ] && [ -f "${RAMDISK_PATH}/usr/lib/modules/${D:+${D}/}${M}" ] && continue
-      # exact token match, a selected update/drm must not also pull in the
-      # older root drm ("grep -w" would treat the slash as a word boundary)
-      if [[ " ${MLIST} " == *" ${D:+${D}/}$(basename "${M}" .ko) "* ]]; then
-        mkdir -p "${RAMDISK_PATH}/usr/lib/modules/${D:+${D}/}"
-        cp -f "${F}" "${RAMDISK_PATH}/usr/lib/modules/${D:+${D}/}${M}" 2>>"${LOG_FILE}"
-      else
+      N="${D:+${D}/}$(basename "${M}" .ko)"
+      # exact token match: leaving out update/drm must not also drop the
+      # root drm ("grep -w" would treat the slash as a word boundary)
+      if [[ "${DROP}" == *" ${N} "* ]]; then
         rm -f "${RAMDISK_PATH}/usr/lib/modules/${D:+${D}/}${M}" 2>>"${LOG_FILE}"
+        continue
       fi
+      [ "${ODP}" = "true" ] && [ -f "${RAMDISK_PATH}/usr/lib/modules/${D:+${D}/}${M}" ] && continue
+      mkdir -p "${RAMDISK_PATH}/usr/lib/modules/${D:+${D}/}"
+      cp -f "${F}" "${RAMDISK_PATH}/usr/lib/modules/${D:+${D}/}${M}" 2>>"${LOG_FILE}"
     done
   done
 

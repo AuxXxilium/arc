@@ -302,10 +302,6 @@ function arcVersion() {
           writeConfigKey "kernel" "${KERNEL}" "${USER_CONFIG_FILE}"
           dialog --backtitle "$(backtitle)" --title "Kernel" \
             --infobox "Switching Kernel to ${KERNEL}! Stay patient..." 3 60
-          if [ -n "${PLATFORM}" ] && [ -n "${KPRE:+${KPRE}-}${KVER}" ]; then
-            writeConfigKey "modules" "{}" "${USER_CONFIG_FILE}"
-            mergeConfigModules "$(getAllModules "${PLATFORM}" "${KPRE:+${KPRE}-}${KVER}" | awk '{print $1}')" "${USER_CONFIG_FILE}"
-          fi
           resetBuild
         fi
       fi
@@ -346,11 +342,6 @@ function arcVersion() {
 
   KVER="$(readConfigKey "platforms.${PLATFORM}.productvers.\"${PRODUCTVER}\".kver" "${P_FILE}")"
   KPRE="$(readConfigKey "platforms.${PLATFORM}.productvers.\"${PRODUCTVER}\".kpre" "${P_FILE}")"
-  if [ -n "${PLATFORM}" ] && [ -n "${KPRE:+${KPRE}-}${KVER}" ]; then
-    writeConfigKey "modules" "{}" "${USER_CONFIG_FILE}"
-    mergeConfigModules "$(getAllModules "${PLATFORM}" "${KPRE:+${KPRE}-}${KVER}" | awk '{print $1}')" "${USER_CONFIG_FILE}"
-  fi
-
   if [ "${ONLYVERSION}" = "true" ]; then
     resetBuild
     ONLYVERSION="false"
@@ -490,15 +481,6 @@ function arcSettings() {
   if [ "${ARC_MODE}" = "config" ]; then
     [ "${AESSYS}" = "false" ] && dialog --backtitle "$(backtitle)" --title "Arc Warning" --msgbox "WARN: Your System doesn't support Hardware encryption in DSM. (AES)" 5 70
     [ "${CPUFREQ}" = "false" ] && readConfigMap "addons" "${USER_CONFIG_FILE}" | grep -q "cpufreqscaling" && dialog --backtitle "$(backtitle)" --title "Arc Warning" --msgbox "WARN: It is possible that CPU Frequency Scaling is not working properly with your System." 6 80
-  fi
-
-  EMMCBOOT="$(readConfigKey "emmcboot" "${USER_CONFIG_FILE}")"
-  if [ "${EMMCBOOT}" = "true" ]; then
-    writeConfigKey "modules.mmc_block" "" "${USER_CONFIG_FILE}"
-    writeConfigKey "modules.mmc_core" "" "${USER_CONFIG_FILE}"
-  else
-    deleteConfigKey "modules.mmc_block" "${USER_CONFIG_FILE}"
-    deleteConfigKey "modules.mmc_core" "${USER_CONFIG_FILE}"
   fi
 
   if [ -n "${PLATFORM}" ] && [ -n "${MODEL}" ] && [ -n "${KVER}" ] && [ -n "${PAT_URL}" ] && [ -n "${PAT_HASH}" ]; then
@@ -948,112 +930,40 @@ function sortnetifMenu() {
 }
 
 ###############################################################################
-# Permit user select the modules to include
+# Modules: every module of the package goes into the loader, as arx does;
+# what is left to choose is whether the GPU drivers go with them.
 function modulesMenu() {
-  PRODUCTVER="$(readConfigKey "productver" "${USER_CONFIG_FILE}")"
-  PLATFORM="$(readConfigKey "platform" "${USER_CONFIG_FILE}")"
-  KVER="$(readConfigKey "platforms.${PLATFORM}.productvers.\"${PRODUCTVER}\".kver" "${P_FILE}")"
-  KPRE="$(readConfigKey "platforms.${PLATFORM}.productvers.\"${PRODUCTVER}\".kpre" "${P_FILE}")"
+  local NOGPU MSG
   while true; do
+    NOGPU="$(readConfigKey "nogpumodules" "${USER_CONFIG_FILE}")"
     rm -f "${TMP_PATH}/menu"
     {
-      echo "1 \"Show/Select Modules\""
-      echo "2 \"Select loaded Modules only\""
-      echo "3 \"Deselect GPU Modules with dependencies\""
-      echo "4 \"Edit Moduleslist for Modules copied to DSM\""
-      echo "5 \"Blacklist Modules to prevent loading in DSM\""
-      echo "6 \"Unload Modules at Boot: $( [ "$(readConfigKey "modulesunload" "${USER_CONFIG_FILE}")" = "true" ] && echo "enabled" || echo "disabled" )\""
+      echo "1 \"GPU Modules: $( [ "${NOGPU}" = "true" ] && echo "left out" || echo "included" )\""
+      echo "2 \"Edit Moduleslist for Modules copied to DSM\""
+      echo "3 \"Blacklist Modules to prevent loading in DSM\""
+      echo "4 \"Unload Modules at Boot: $( [ "$(readConfigKey "modulesunload" "${USER_CONFIG_FILE}")" = "true" ] && echo "enabled" || echo "disabled" )\""
     } >"${TMP_PATH}/menu"
     dialog --backtitle "$(backtitle)" --title "Modules" \
-      --cancel-label "Exit" --menu "Choose an option (Only edit Modules if you know what you do)" 0 0 0 --file "${TMP_PATH}/menu" \
+      --cancel-label "Exit" --menu "Every module of the loader is included." 0 0 0 --file "${TMP_PATH}/menu" \
       2>"${TMP_PATH}/resp"
     [ $? -ne 0 ] && break
     case "$(cat "${TMP_PATH}/resp" 2>/dev/null)" in
     1)
-      while true; do
-        dialog --backtitle "$(backtitle)" --title "Modules" \
-          --infobox "Reading Modules ..." 3 25
-        ALLMODULES=$(getAllModules "${PLATFORM}" "${KPRE:+${KPRE}-}${KVER}")
-        unset USERMODULES
-        declare -A USERMODULES
-        while IFS=': ' read -r KEY VALUE; do
-          [ -n "${KEY}" ] && USERMODULES["${KEY}"]="${VALUE}"
-        done <<<"$(readConfigMap "modules" "${USER_CONFIG_FILE}")"
-        rm -f "${TMP_PATH}/opts"
-        while read -r ID DESC; do
-          arrayExistItem "${ID}" "${!USERMODULES[@]}" && ACT="on" || ACT="off"
-          echo "${ID} ${DESC} ${ACT}" >>"${TMP_PATH}/opts"
-        done <<<"$(echo "${ALLMODULES}")"
-        dialog --backtitle "$(backtitle)" --title "Modules" \
-          --cancel-label "Exit" \
-          --extra-button --extra-label "Select all" \
-          --help-button --help-label "Deselect all" \
-          --checklist "Select Modules to include" 0 0 0 --file "${TMP_PATH}/opts" \
-          2>"${TMP_PATH}/resp"
-        RET=$?
-        case ${RET} in
-        0)
-          writeConfigKey "modules" "{}" "${USER_CONFIG_FILE}"
-          mergeConfigModules "$(cat "${TMP_PATH}/resp" 2>/dev/null)" "${USER_CONFIG_FILE}"
-          resetBuild
-          break
-          ;;
-        3)
-          writeConfigKey "modules" "{}" "${USER_CONFIG_FILE}"
-          mergeConfigModules "$(echo "${ALLMODULES}" | awk '{print $1}')" "${USER_CONFIG_FILE}"
-          resetBuild
-          ;;
-        2)
-          writeConfigKey "modules" "{}" "${USER_CONFIG_FILE}"
-          resetBuild
-          ;;
-        *)
-          break
-          ;;
-        esac
-      done
+      MSG=""
+      MSG+="Leave out the GPU drivers (i915, xe, amdgpu, radeon, nouveau, nvidia, ast,\n"
+      MSG+="mgag200 and the virtual ones) and what only they need.\n"
+      MSG+="This can help when a GPU driver stops DSM from booting, or a GPU is passed\n"
+      MSG+="to a VM. DSM then has no driver for the GPU.\n\n"
+      MSG+="Currently: \Z4$( [ "${NOGPU}" = "true" ] && echo "left out" || echo "included" )\Zn\n\n"
+      MSG+="$( [ "${NOGPU}" = "true" ] && echo "Include them again" || echo "Leave them out" )?"
+      dialog --backtitle "$(backtitle)" --title "GPU Modules" --colors \
+        --yesno "${MSG}" 13 80
+      [ $? -ne 0 ] && continue
+      [ "${NOGPU}" = "true" ] && NOGPU="false" || NOGPU="true"
+      writeConfigKey "nogpumodules" "${NOGPU}" "${USER_CONFIG_FILE}"
+      resetBuild
       ;;
     2)
-      dialog --backtitle "$(backtitle)" --title "Modules" \
-        --infobox "Only select loaded modules" 0 0
-      KOLIST=""
-      for I in $(lsmod 2>/dev/null | awk -F' ' '{print $1}' | grep -v 'Module'); do
-        # getdepends returns the module itself too, folder resolved
-        KOLIST+="$(getdepends "${PLATFORM}" "${KPRE:+${KPRE}-}${KVER}" "${I}" | tr '\n' ' ') "
-      done
-      mapfile -t KOLIST < <(tr ' ' '\n' <<<"${KOLIST}" | grep -v '^$' | sort -u)
-      writeConfigKey "modules" "{}" "${USER_CONFIG_FILE}"
-      for ID in "${KOLIST[@]}"; do
-        writeConfigKey "modules.\"${ID}\"" "" "${USER_CONFIG_FILE}"
-      done
-      resetBuild
-      ;;
-    3)
-      # getdepends already returns the modules themselves, resolved to their
-      # folder, and skips the names this platform's tgz does not carry
-      DEPS="$(getdepends "${PLATFORM}" "${KPRE:+${KPRE}-}${KVER}" "${GPUMODULES[@]}" | tr '\n' ' ')"
-      DELS=()
-      while IFS=': ' read -r KEY VALUE; do
-        [ -z "${KEY}" ] && continue
-        # exact token match, "grep -w" would treat the slash as a boundary
-        # and let a bare drm match update/drm
-        if [[ " ${DEPS} " == *" ${KEY} "* ]]; then
-          DELS+=("${KEY}")
-        fi
-      done <<<"$(readConfigMap "modules" "${USER_CONFIG_FILE}")"
-      if [ "${#DELS[@]}" -eq 0 ]; then
-        dialog --backtitle "$(backtitle)" --title "Modules" \
-          --msgbox "No GPU module with dependencies to deselect." 0 0
-      else
-        for ID in "${DELS[@]}"; do
-          deleteConfigKey "modules.\"${ID}\"" "${USER_CONFIG_FILE}"
-        done
-        dialog --backtitle "$(backtitle)" --title "Modules" \
-          --msgbox "$(printf "Module %s deselected.\n" "${DELS[@]}")" 0 0
-      fi
-      resetBuild
-      ;;
-    4)
       if [ -f ${USER_UP_PATH}/modulelist ]; then
         cp -f "${USER_UP_PATH}/modulelist" "${TMP_PATH}/modulelist.tmp"
       else
@@ -1071,7 +981,7 @@ function modulesMenu() {
         break
       done
       ;;
-    5)
+    3)
       # modprobe.blacklist
       MSG=""
       MSG+="The blacklist is used to prevent the kernel from loading specific modules.\n"
@@ -1093,7 +1003,7 @@ function modulesMenu() {
         break
       done
       ;;
-    6)
+    4)
       MODULESUNLOAD="$(readConfigKey "modulesunload" "${USER_CONFIG_FILE}")"
       MSG=""
       MSG+="Unload the network and graphics drivers just before the DSM Kernel is booted.\n"
@@ -4407,10 +4317,6 @@ function recoverDSM() {
           ODP="false"
           writeConfigKey "odp" "${ODP}" "${USER_CONFIG_FILE}"
         fi
-      fi
-      if [ -n "${PLATFORM}" ] && [ -n "${KPRE:+${KPRE}-}${KVER}" ]; then
-        writeConfigKey "modules" "{}" "${USER_CONFIG_FILE}"
-        mergeConfigModules "$(getAllModules "${PLATFORM}" "${KPRE:+${KPRE}-}${KVER}" | awk '{print $1}')" "${USER_CONFIG_FILE}"
       fi
     fi
     dialog --backtitle "$(backtitle)" --title "Restore Arc" \

@@ -39,24 +39,6 @@ function readConfigKey() {
 }
 
 ###############################################################################
-# Write to yaml config file
-# 1 - Modules
-# 2 - Path of yaml config file
-function mergeConfigModules() {
-  # Error: bad file '-': cannot index array with '8139cp' (strconv.ParseInt: parsing "8139cp": invalid syntax)
-  # When the first key is a pure number, yq will not process it as a string by default. The current solution is to insert a placeholder key.
-  local MS ML XF
-  MS="ARCMOD\n${1// /\\n}"
-  ML="$(echo -en "${MS}" | awk '{print "modules."$1":"}')"
-  XF=$(mktemp 2>/dev/null)
-  XF=${XF:-/tmp/tmp.XXXXXXXXXX}
-  echo -en "${ML}" | yq -p p -o y >"${XF}"
-  deleteConfigKey "modules.\"ARCMOD\"" "${XF}"
-  yq eval-all --inplace '. as $item ireduce ({}; . * $item)' --inplace "${2}" "${XF}" 2>/dev/null
-  rm -f "${XF}"
-}
-
-###############################################################################
 # Write to yaml config file if key not exists
 # 1 - Path of Key
 # 2 - Value
