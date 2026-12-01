@@ -938,13 +938,14 @@ function gpuModulesSwitch() {
   MSG=""
   MSG+="Every driver module of the loader goes into DSM. This leaves out the GPU\n"
   MSG+="drivers (i915, xe, amdgpu, radeon, nouveau, nvidia, ast, mgag200 and the\n"
-  MSG+="virtual ones) and what only they need.\n"
+  MSG+="virtual ones) and their drm stack; video, backlight and the other shared\n"
+  MSG+="modules stay.\n"
   MSG+="It can help when a GPU driver stops DSM from booting, or a GPU is passed to\n"
-  MSG+="a VM. DSM then has no driver for the GPU.\n\n"
+  MSG+="a VM. DSM then has no driver for the GPU, and the i915 addon none to load.\n\n"
   MSG+="Currently: \Z4$( [ "${NOGPU}" = "true" ] && echo "left out" || echo "included" )\Zn\n\n"
   MSG+="$( [ "${NOGPU}" = "true" ] && echo "Include them again" || echo "Leave them out" )?"
   dialog --backtitle "$(backtitle)" --title "GPU Modules" --colors \
-    --yesno "${MSG}" 14 80
+    --yesno "${MSG}" 15 84
   [ $? -ne 0 ] && return 0
   [ "${NOGPU}" = "true" ] && NOGPU="false" || NOGPU="true"
   writeConfigKey "nogpumodules" "${NOGPU}" "${USER_CONFIG_FILE}"

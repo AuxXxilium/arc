@@ -151,24 +151,34 @@ function getAllModules() {
 
 ###############################################################################
 # The GPU drivers to leave out with "nogpumodules": the GPUMODULES of the
-# package and what they depend on, less what any other module of the package
-# still needs (i2c-algo-bit, which igb uses too, stays). Printed one per line,
-# with the folder prefix installModules matches against.
+# package and the GPU stack they bring (drm, drm_*, ttm, gpu-sched, intel-gtt,
+# amdxcp, i915-compat), less what any other module still needs. Only those:
+# a generic module a GPU driver also uses stays, because hardware or an addon
+# loads it by name - button (the ACPI power button, acpid copies it), video,
+# backlight, fb and the sys* drawing helpers, i2c-algo-bit (ledcontrol),
+# dmabuf. Printed one per line, with the folder prefix installModules matches
+# against.
 # 1 - Platform
 # 2 - Kernel Version
 function gpuModulesDrop() {
-  local PLATFORM=${1} KVERP=${2} GPU KEEP NEED M
-  GPU=" $(getdepends "${PLATFORM}" "${KVERP}" "${GPUMODULES[@]}" | tr '
-' ' ') "
+  local PLATFORM=${1} KVERP=${2} GPU KEEP NEED M B
+  GPU=" $(getdepends "${PLATFORM}" "${KVERP}" "${GPUMODULES[@]}" | tr '\n' ' ') "
   [ -z "${GPU// /}" ] && return 0
   KEEP=""
   for M in $(getAllModules "${PLATFORM}" "${KVERP}" | awk '{print $1}'); do
     [[ "${GPU}" == *" ${M} "* ]] || KEEP="${KEEP} ${M}"
   done
-  NEED=" $(getdepends "${PLATFORM}" "${KVERP}" ${KEEP} | tr '
-' ' ') "
+  NEED=" $(getdepends "${PLATFORM}" "${KVERP}" ${KEEP} | tr '\n' ' ') "
   for M in ${GPU}; do
-    [[ "${NEED}" == *" ${M} "* ]] || echo "${M}"
+    [[ "${NEED}" == *" ${M} "* ]] && continue
+    B="$(basename "${M}")"
+    if is_in_array "${B}" "${GPUMODULES[@]}"; then
+      echo "${M}"
+      continue
+    fi
+    case "${B}" in
+    drm | drm_* | drm-* | ttm | gpu-sched | gpu_sched | intel-gtt | intel_gtt | amdxcp | i915-compat | i915_compat) echo "${M}" ;;
+    esac
   done
 }
 
@@ -178,7 +188,7 @@ function gpuModulesDrop() {
 # every new package (snd-hda-codec-generic needs ledtrig-audio since the
 # modules are built from source, and a list saved before missed it: "Unknown
 # symbol" in DSM, the onboard codec unbound, no beep). The one choice is
-# "nogpumodules": the GPU drivers and what only they need are left out.
+# "nogpumodules": the GPU drivers and their GPU stack are left out.
 # 1 - Platform
 # 2 - Kernel Version
 function installModules() {
@@ -195,8 +205,7 @@ function installModules() {
   # same folder and remove it again.
   DROP=""
   if [ "$(readConfigKey "nogpumodules" "${USER_CONFIG_FILE}")" = "true" ]; then
-    DROP=" $(gpuModulesDrop "${PLATFORM}" "${KVERP}" | tr '
-' ' ') "
+    DROP=" $(gpuModulesDrop "${PLATFORM}" "${KVERP}" | tr '\n' ' ') "
     echo "modules: GPU modules left out:${DROP% }" >>"${LOG_FILE}"
   fi
 
@@ -205,17 +214,15 @@ function installModules() {
 
   ODP="$(readConfigKey "odp" "${USER_CONFIG_FILE}")"
   for D in "${MODULE_DIRS[@]}"; do
-    for F in $(LC_ALL=C printf '%s
-' ${UNPATH}/${D:+${D}/}*.ko | sort -V); do
+    for F in $(LC_ALL=C printf '%s\n' ${UNPATH}/${D:+${D}/}*.ko | sort -V); do
       [ ! -e "${F}" ] && continue
       M=$(basename "${F}")
       N="${D:+${D}/}$(basename "${M}" .ko)"
       # exact token match: leaving out update/drm must not also drop the
       # root drm ("grep -w" would treat the slash as a word boundary)
-      if [[ "${DROP}" == *" ${N} "* ]]; then
-        rm -f "${RAMDISK_PATH}/usr/lib/modules/${D:+${D}/}${M}" 2>>"${LOG_FILE}"
-        continue
-      fi
+      # Left out: the package's copy only. DSM's own module of the same name,
+      # in the ramdisk unpacked fresh for this build, stays, as in arx.
+      [[ "${DROP}" == *" ${N} "* ]] && continue
       [ "${ODP}" = "true" ] && [ -f "${RAMDISK_PATH}/usr/lib/modules/${D:+${D}/}${M}" ] && continue
       mkdir -p "${RAMDISK_PATH}/usr/lib/modules/${D:+${D}/}"
       cp -f "${F}" "${RAMDISK_PATH}/usr/lib/modules/${D:+${D}/}${M}" 2>>"${LOG_FILE}"
