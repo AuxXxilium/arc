@@ -1,73 +1,69 @@
-# Running Arc in Docker
+# Arc and Arx in Docker
 
-Arc can be run under Docker by running `arc.img` inside a full
-hardware-emulated VM ([qemux/qemu](https://github.com/qemus/qemu)) that lives
-inside a Docker container. QEMU (with `/dev/kvm` acceleration) boots the
-image exactly like real hardware would, and DSM runs inside that emulated
-machine. This is a normal, fully working way to run Arc + DSM.
-
-## Option 1: Prebuilt image (quickest)
-
-Every release with Docker Hub publishing enabled ships a ready-to-run image
-with `arc.img` already baked in — no manual disk setup needed:
+`auxxxilium/arc` and `auxxxilium/arx` run the loader and DSM in QEMU/KVM inside a
+container. The image holds no loader: the first start downloads the latest release
+from GitHub, checks it against the SHA-256 the release lists, and unpacks it into the
+volume as `/storage/loader.img`. From then on that file is the loader stick: its
+config, its build and DSM's own boot files (synoboot) live there, so the container
+never replaces it. Recreate the container with the same volume and DSM comes back as
+it was.
 
 ```sh
-docker run -d --name arc \
-  --device /dev/kvm --device /dev/net/tun \
-  --cap-add NET_ADMIN \
+docker run -d --name arc --device /dev/kvm --stop-timeout 130 \
+  -v /srv/arc:/storage \
   -p 5000:5000 -p 5001:5001 -p 7080:7080 -p 7304:7304 -p 7681:7681 \
-  -v ./data:/storage \
-  auxxxilium/arc:latest
+  -e RAM_SIZE=6G -e CPU_CORES=4 -e DISK_SIZE=64G \
+  auxxxilium/arc
 ```
 
-Use `auxxxilium/arc:<version>` instead of `:latest` to pin a specific
-release. See the [Dockerfile](Dockerfile) for exactly what this image sets.
+Arx is the same with `auxxxilium/arx` and only `7080` for the loader.
+Configure the loader at `http://<host>:7080`, install DSM at `http://<host>:5000`.
 
-## Option 2: Build and run your own image
+## Settings
 
-Build `arc.img` first (see the main [README](README.md) / `build.sh`), then
-run it with the following Docker Compose file:
+| Variable | Default | |
+|---|---|---|
+| `LOADER_VERSION` | `latest` | release to install on the first start (e.g. `4.2.16`) |
+| `RAM_SIZE` / `CPU_CORES` | `4G` / `2` | |
+| `DISK_SIZE`, `DISK2_SIZE` .. `DISK6_SIZE` | `32G` | data disks `data<n>.qcow2` in the volume (SATA) |
+| `DEVICE`, `DEVICE2` .. | | whole disks given with `--device /dev/sdX` |
+| `NETWORK` | `user` | `user`: NAT, ports forwarded; `macvtap`: own LAN address (below) |
+| `USER_PORTS` / `USER_PORTS_EXTRA` | DSM + loader ports | TCP ports forwarded in `user` mode |
+| `MAC` | random, kept in `/storage/mac` | the VM's NIC |
+| `BOOT_MODE` | `legacy` | `uefi` uses OVMF, its variables in `/storage/uefi-vars.fd` |
+| `AUTO_UPDATE` | `0` | `1`: when a newer release exists, the loader updates itself at this start |
+| `ARX_PASSWORD` | `arx` | Arx only, for `AUTO_UPDATE` |
+| `VNC` | `0` | `1`: the VM screen on port 5900 |
+| `SHUTDOWN_TIMEOUT` | `110` | seconds DSM gets after the ACPI power button on `docker stop` |
 
-```yaml
-version: "3.9"
-services:
-  arc:
-    image: qemux/qemu:latest
-    container_name: arc
-    environment:
-      BOOT: ""
-      RAM_SIZE: "4G"      # >= 4G recommended for DSM
-      CPU_CORES: "2"
-      DISK_FMT: "qcow2"
-      DISK_TYPE: "sata"
-      DISK_SIZE: "32G"    # data disk size
-      ARGUMENTS: "-device nec-usb-xhci,id=usb0,multifunction=on -drive file=/arc.img,media=disk,format=raw,if=none,id=udisk1 -device usb-storage,bus=usb0.0,port=1,drive=udisk1,bootindex=999,removable=on"
-    devices:
-      - /dev/kvm
-      - /dev/net/tun
-    cap_add:
-      - NET_ADMIN
-    ports:
-      - 5000:5000   # DSM management
-      - 5001:5001   # DSM management (HTTPS)
-      - 7080:7080   # Arc web config (HTTPPORT)
-      - 7304:7304   # Arc file browser (DUFSPORT)
-      - 7681:7681   # Arc web terminal (TTYDPORT)
-    volumes:
-      - ./arc.img:/arc.img
-      - ./data:/storage
-    restart: always
-    stop_grace_period: 2m
-```
+A config to start from: put `user-config.yml` (Arc) or `loader.json` (Arx) into the
+volume before the first start; it is copied onto the new loader and the first boot
+builds and starts DSM without the web UI.
 
-Notes:
+## Updates
 
-- Replace `./arc.img` with the actual path to your built image.
-- The port list matches Arc's own defaults (`HTTP_PORT`/`DUFS_PORT`/`TTYD_PORT`
-  in `/etc/arc.conf`, falling back to `7080`/`7304`/`7681`) plus DSM's own
-  `5000`/`5001` once DSM has booted inside the VM. If you changed these via
-  the loader's "Change Loader Ports" menu, update the port mappings to match.
-- `/dev/kvm` is required for hardware-accelerated virtualization; without it
-  QEMU falls back to slow software emulation.
-- Once running, configure the loader at `http://<host>:7080` the same way
-  you would on real hardware.
+The loader is updated only through its own update path, never by swapping the image:
+
+- Arc: `AUTO_UPDATE=1` boots GRUB's Arc Update Mode, which downloads the update zip,
+  checks its hash, keeps `user-config.yml`, rebuilds and starts DSM.
+- Arx: `AUTO_UPDATE=1` boots the loader in config mode and drives its web API:
+  update, restart, build, boot DSM.
+- Without `AUTO_UPDATE`, update from the loader's web UI as on real hardware.
+
+## Network
+
+- `user` (default): no privileges. The VM is `10.0.2.15` behind the container; the
+  ports in `USER_PORTS` reach it, `-p` publishes them. Ports not in the list and
+  broadcast/multicast (Synology Assistant, SMB discovery) do not.
+- On a docker macvlan network, `user` mode puts those ports on the container's own
+  LAN address.
+- `macvtap`: on a docker macvlan network, with `--cap-add NET_ADMIN` and
+  `--device-cgroup-rule='c *:* rwm'`, the VM gets its own MAC and DHCP lease on the
+  LAN, every port. As with any macvlan, the Docker host itself cannot reach it. Needs
+  the host kernel's macvtap module.
+
+## Volume
+
+`loader.img`, `loader.info` (which loader, release, sha256), `data<n>.qcow2`, `mac`,
+`uuid`, `id` (disk serials). Back up the whole volume; never mix an arc and an arx
+volume (the container refuses).
