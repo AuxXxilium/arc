@@ -1136,7 +1136,9 @@ release_body() {
   if [ "${publish_to}" = "beta" ]; then
     information="  - Beta Release may not be stable. Use with caution as it is intended for testing purposes only. Check Discord for more information."
   else
-    information="  - [Release Notes](https://xpenology.tech/release/view.php?f=${VERSION}.txt)"
+    # CHANGELOG.md in this repository, as Ignis keeps its notes: the section
+    # for this version, which the release turns "## Next" into (arcarx-release).
+    information="  - [Release Notes](https://github.com/AuxXxilium/arc/blob/main/CHANGELOG.md#${VERSION//./})"
   fi
   cat <<EOF
 ### Information:
