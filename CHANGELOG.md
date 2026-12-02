@@ -14,6 +14,12 @@ What each Arc release brings, the newest first. Arx releases have their own list
 **CPU governor**
 - The governor chosen in the loader (or on Arc Control's Tuning page) stays set: DSM could switch it to performance after boot until the next reboot.
 
+**Boot drive**
+- The loader disk is mounted read-only whenever something only reads it, and read-write only to write (updates, addon changes, settings, backups). Arc Control keeps what its pages read in memory, and the loader disk stays mounted for five idle minutes instead of being mounted for every request: an hour with Arc Control open went from about thirty mounts to one. Its log and state live in memory, so mounting it no longer writes to DSM's system partition and wakes the disks.
+
+**Notifications**
+- DSM notifications from Arc check that their template is registered and repair it.
+
 **Included**
 - addons 26.12.02, modules 26.12.02, custom 26.12.02, lkm 26.12.02, configs 26.11.30
 
