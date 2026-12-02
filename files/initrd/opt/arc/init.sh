@@ -113,6 +113,9 @@ if [ -n "$(readConfigMap "modules" "${USER_CONFIG_FILE}" 2>/dev/null)" ]; then
   fi
 fi
 deleteConfigKey "modules" "${USER_CONFIG_FILE}"
+# eudev copies every module of the pack to DSM now; a modulelist uploaded for
+# the old per-module copy has nothing left to choose.
+rm -f "${USER_UP_PATH}/modulelist" 2>/dev/null || true
 initConfigKey "nogpumodules" "false" "${USER_CONFIG_FILE}"
 initConfigKey "model" "" "${USER_CONFIG_FILE}"
 initConfigKey "network" "{}" "${USER_CONFIG_FILE}"
