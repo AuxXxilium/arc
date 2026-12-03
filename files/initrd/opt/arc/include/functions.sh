@@ -652,6 +652,39 @@ function getNicId() {
 }
 
 ###############################################################################
+# A network boot: put back on p2 what DSM saved of its synoboot2 on md0
+# (/usr/arc/synoboot2, arc-ramboot.service from include/ramboot.sh). Its
+# synoboot is a RAM disk, so an update's zImage and rd.gz and the machine key
+# are gone at every reboot without it. Read-only: md0 is not written.
+function restoreRamBoot() {
+  local DSMROOTS I T F N=0
+  DSMROOTS="$(findDSMRoot)"
+  [ -z "${DSMROOTS}" ] && return 0
+  mkdir -p "${TMP_PATH}/mdX"
+  for I in ${DSMROOTS}; do
+    T="$(blkid -o value -s TYPE "${I}" 2>/dev/null | sed 's/linux_raid_member/ext4/')"
+    # noload: a raw RAID1 member (findDSMRoot falls back to sdX1) must not
+    # get a journal replay that its mirror never sees
+    mount -o "ro$([ "${T:-ext4}" = "ext4" ] && echo ,noload)" -t "${T:-ext4}" "${I}" "${TMP_PATH}/mdX" 2>/dev/null || continue
+    if [ -f "${TMP_PATH}/mdX/usr/arc/synoboot2/zImage" ]; then
+      for F in "${TMP_PATH}/mdX/usr/arc/synoboot2/"*; do
+        [ -f "${F}" ] || continue
+        cmp -s "${F}" "${PART2_PATH}/$(basename "${F}")" && continue
+        cp -f "${F}" "${PART2_PATH}/.$(basename "${F}").part" &&
+          mv -f "${PART2_PATH}/.$(basename "${F}").part" "${PART2_PATH}/$(basename "${F}")" && N=$((N + 1))
+      done
+      umount "${TMP_PATH}/mdX"
+      break
+    fi
+    umount "${TMP_PATH}/mdX"
+  done
+  rmdir "${TMP_PATH}/mdX" 2>/dev/null
+  [ ${N} -gt 0 ] && echo "Network boot: ${N} of DSM's boot files restored from its system partition"
+  sync
+  return 0
+}
+
+###############################################################################
 # Find and mount the DSM root filesystem
 function findDSMRoot() {
   local DSMROOTS=""

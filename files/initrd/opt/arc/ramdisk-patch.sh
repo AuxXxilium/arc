@@ -278,8 +278,13 @@ for ADDON in ${SYSADDONS}; do
       exit 1
     fi
     echo "/addons/${ADDON}.sh \${1}" >>"${RAMDISK_PATH}/addons/addons.sh" 2>>"${LOG_FILE}" || { echo "ERROR: Addon ${ADDON} failed to register" | tee -a "${LOG_FILE}" && exit 1; }
-    # A network boot's synoboot image: redpill has copied it into its RAM disk
-    [ "${ADDON}" = "redpill" ] && echo '[ "${1}" = "early" ] && rm -f /synoboot.img' >>"${RAMDISK_PATH}/addons/addons.sh"
+    # A network boot: ramboot.sh drops the synoboot image redpill has copied
+    # into its RAM disk, and gives DSM arc-ramboot.service, which keeps
+    # synoboot2 on md0 (restoreRamBoot puts it back at the next boot)
+    if [ "${ADDON}" = "redpill" ]; then
+      cp -f "${ARC_PATH}/include/ramboot.sh" "${RAMDISK_PATH}/addons/ramboot.sh" && makeExecutable "${RAMDISK_PATH}/addons/ramboot.sh" || exit 1
+      echo "/addons/ramboot.sh \${1}" >>"${RAMDISK_PATH}/addons/addons.sh"
+    fi
   else
     echo "ERROR: System addon ${ADDON} failed to install" | tee -a "${LOG_FILE}"
     exit 1

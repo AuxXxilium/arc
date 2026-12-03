@@ -42,6 +42,9 @@ TITLE="Boot:"
 TITLE+=" | Device: ${BUS} | Mode: ${ARC_MODE}"
 echo -e "\033[1;37m$(printf '%*s' $(((${#TITLE} + ${COLUMNS}) / 2)) "${TITLE}")\033[0m"
 
+# A network boot: DSM's synoboot2 was RAM; what it saved of it goes back first
+[ "${BUS}" = "pxe" ] && restoreRamBoot
+
 # Check if DSM zImage/Ramdisk is changed, patch it if necessary, update Files if necessary
 ZIMAGE_HASH="$(readConfigKey "zimage-hash" "${USER_CONFIG_FILE}")"
 ZIMAGE_HASH_CUR="$(sha256sum "${ORI_ZIMAGE_FILE}" 2>/dev/null | awk '{print $1}')"
