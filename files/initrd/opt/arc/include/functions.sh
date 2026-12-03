@@ -493,91 +493,17 @@ function _dhcpcd_reload() {
 }
 
 ###############################################################################
-# A network (PXE) boot: S45pxe fetched the image named by pxe_img= on the
-# kernel command line and attached it as a loop device backed by
-# /pxe/loader.img, and that is the loader disk. Every PXE path asks this
-# (through getBus "pxe"), so none of it runs on a boot from a disk: not with
-# pxe_img= on the command line and an ARC1 disk present (S45pxe leaves it
-# alone), not with some other loop device about.
-# 1 - loader disk (default: ${LOADER_DISK}, else the disk of ARC1)
-function isPxeBoot() {
-  local D="${1:-${LOADER_DISK}}"
-  [ -z "${D}" ] && D="$(blkid -L ARC1 2>/dev/null | sed -E 's/p?1$//')"
-  D="${D#/dev/}"
-  case "${D}" in loop[0-9]*) ;; *) return 1 ;; esac
-  grep -qE '(^| )pxe_img=' /proc/cmdline 2>/dev/null || return 1
-  [ "$(cat "/sys/block/${D}/loop/backing_file" 2>/dev/null)" = "/pxe/loader.img" ]
-}
-
-###############################################################################
 # get bus of disk
 # 1 - device path
 function getBus() {
   local BUS=""
   [ -f "/.dockerenv" ] && BUS="docker"
-  # A network boot (PXE): the loader's image as a loop device in RAM
-  [ -z "${BUS}" ] && isPxeBoot "${1}" && BUS="pxe"
   # usb/ata(ide)/sata/sas/spi(scsi)/virtio/mmc/nvme
   [ -z "${BUS}" ] && BUS=$(lsblk -dpno KNAME,TRAN 2>/dev/null | grep "${1} " | awk '{print $2}' | sed 's/^ata$/ide/' | sed 's/^spi$/scsi/')
   # usb/scsi(ide/sata/sas)/virtio/mmc/nvme/vmbus/xen(xvd)
   [ -z "${BUS}" ] && BUS=$(lsblk -dpno KNAME,SUBSYSTEMS 2>/dev/null | grep "${1} " | awk '{split($2,a,":"); if(length(a)>1) print a[length(a)-1]}' | sed 's/_host//' | sed 's/^.*xen.*$/xen/')
   [ -z "${BUS}" ] && BUS="unknown"
   echo "${BUS}"
-  return 0
-}
-
-###############################################################################
-# DSM's synoboot in RAM, for a network (PXE) boot
-# 1 - loader disk (/dev/loopN), 2 - DSM's initrd, 3 - output
-#
-# There is no disk to become synoboot, and the loader's RAM disk is gone once
-# DSM's kernel runs. The loader's p1 and p2 (DSM's zImage/rd.gz, which DSM's
-# installer and updates rewrite) are copied, a small empty p3 added, all behind
-# an MBR, and the image appended to DSM's initrd as a gzipped cpio. With
-# synoboot_ram on the command line redpill turns /synoboot.img into
-# /dev/synoboot{,1,2,3} (arc-lkm-source shim/boot_dev/ram_boot_shim.c).
-# Nothing DSM writes there survives a reboot.
-function makeRamBootInitrd() {
-  local D="${1}" IN="${2}" OUT="${3}" W="${TMP_PATH}/ramboot"
-  local N="${D#/dev/}" S1 S2 O1 O2 O3 P3 TOTAL SZ RET=0
-  rm -rf "${W}" && mkdir -p "${W}" || return 1
-  S1="$(cat "/sys/block/${N}/${N}p1/size" 2>/dev/null)"
-  S2="$(cat "/sys/block/${N}/${N}p2/size" 2>/dev/null)"
-  [ -z "${S1}" ] || [ -z "${S2}" ] && return 1
-  P3=32768 # 16 MiB in sectors
-  O1=2048
-  O2=$(((O1 + S1 + 2047) / 2048 * 2048))
-  O3=$(((O2 + S2 + 2047) / 2048 * 2048))
-  TOTAL=$((O3 + P3))
-  truncate -s $((TOTAL * 512)) "${W}/synoboot.img" || return 1
-  printf 'label: dos\n%s,%s,c,*\n%s,%s,83\n%s,%s,83\n' "${O1}" "${S1}" "${O2}" "${S2}" "${O3}" "${P3}" |
-    sfdisk -q "${W}/synoboot.img" >/dev/null 2>&1 || return 1
-  # Read-only for the copy: a mounted ext4 copied as it is needs a journal replay
-  sync
-  mount -o remount,ro "${PART1_PATH}" 2>/dev/null || true
-  mount -o remount,ro "${PART2_PATH}" 2>/dev/null || true
-  dd if="${D}p1" of="${W}/synoboot.img" bs=512 seek="${O1}" count="${S1}" conv=notrunc,sparse status=none || RET=1
-  dd if="${D}p2" of="${W}/synoboot.img" bs=512 seek="${O2}" count="${S2}" conv=notrunc,sparse status=none || RET=1
-  mount -o remount,rw "${PART1_PATH}" 2>/dev/null || true
-  mount -o remount,rw "${PART2_PATH}" 2>/dev/null || true
-  [ ${RET} -eq 0 ] || return 1
-  truncate -s $((P3 * 512)) "${W}/p3.img" && mkfs.ext4 -q -F -L ARC3 -m 0 "${W}/p3.img" >/dev/null 2>&1 || return 1
-  dd if="${W}/p3.img" of="${W}/synoboot.img" bs=512 seek="${O3}" conv=notrunc,sparse status=none || return 1
-  rm -f "${W}/p3.img"
-  cp -f "${IN}" "${OUT}" || return 1
-  # The next archive starts on a 4-byte boundary; the kernel skips the zeros
-  SZ=$(stat -c %s "${OUT}")
-  [ $((SZ % 4)) -ne 0 ] && head -c $((4 - SZ % 4)) /dev/zero >>"${OUT}"
-  SZ=$(stat -c %s "${OUT}")
-  (cd "${W}" && echo synoboot.img | cpio -o -H newc --quiet | gzip -1) >>"${OUT}" || return 1
-  rm -rf "${W}"
-  # A cut-short archive (a full /tmp) is only a warning to the kernel, which
-  # then keeps the whole initrd in RAM as /initrd.image: checked here
-  tail -c +$((SZ + 1)) "${OUT}" | gzip -t 2>/dev/null || { echo "synoboot image archive is incomplete ($(df -h "${TMP_PATH}" | awk 'NR==2 {print $4}') free in ${TMP_PATH})"; return 1; }
-  # Zeros after it, which the kernel skips: DSM's kernel got the initrd 64
-  # bytes short from kexec here (seen in QEMU), which cut off the end of the
-  # gzip stream - only DSM's own cpio padding is lost that way otherwise
-  head -c 4096 /dev/zero >>"${OUT}" || return 1
   return 0
 }
 
@@ -673,39 +599,6 @@ function getNicId() {
   VID="$(echo "${VID}" | sed 's/^0x//')"
   PID="$(echo "${PID}" | sed 's/^0x//')"
   [ -n "${VID}" ] && [ -n "${PID}" ] && echo "${VID}:${PID}"
-  return 0
-}
-
-###############################################################################
-# A network boot: put back on p2 what DSM saved of its synoboot2 on md0
-# (/usr/arc/synoboot2, arc-ramboot.service from include/ramboot.sh). Its
-# synoboot is a RAM disk, so an update's zImage and rd.gz and the machine key
-# are gone at every reboot without it. Read-only: md0 is not written.
-function restoreRamBoot() {
-  local DSMROOTS I T F N=0
-  DSMROOTS="$(findDSMRoot)"
-  [ -z "${DSMROOTS}" ] && return 0
-  mkdir -p "${TMP_PATH}/mdX"
-  for I in ${DSMROOTS}; do
-    T="$(blkid -o value -s TYPE "${I}" 2>/dev/null | sed 's/linux_raid_member/ext4/')"
-    # noload: a raw RAID1 member (findDSMRoot falls back to sdX1) must not
-    # get a journal replay that its mirror never sees
-    mount -o "ro$([ "${T:-ext4}" = "ext4" ] && echo ,noload)" -t "${T:-ext4}" "${I}" "${TMP_PATH}/mdX" 2>/dev/null || continue
-    if [ -f "${TMP_PATH}/mdX/usr/arc/synoboot2/zImage" ]; then
-      for F in "${TMP_PATH}/mdX/usr/arc/synoboot2/"*; do
-        [ -f "${F}" ] || continue
-        cmp -s "${F}" "${PART2_PATH}/$(basename "${F}")" && continue
-        cp -f "${F}" "${PART2_PATH}/.$(basename "${F}").part" &&
-          mv -f "${PART2_PATH}/.$(basename "${F}").part" "${PART2_PATH}/$(basename "${F}")" && N=$((N + 1))
-      done
-      umount "${TMP_PATH}/mdX"
-      break
-    fi
-    umount "${TMP_PATH}/mdX"
-  done
-  rmdir "${TMP_PATH}/mdX" 2>/dev/null
-  [ ${N} -gt 0 ] && echo "Network boot: ${N} of DSM's boot files restored from its system partition"
-  sync
   return 0
 }
 

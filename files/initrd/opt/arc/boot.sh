@@ -42,9 +42,6 @@ TITLE="Boot:"
 TITLE+=" | Device: ${BUS} | Mode: ${ARC_MODE}"
 echo -e "\033[1;37m$(printf '%*s' $(((${#TITLE} + ${COLUMNS}) / 2)) "${TITLE}")\033[0m"
 
-# A network boot: DSM's synoboot2 was RAM; what it saved of it goes back first
-[ "${BUS}" = "pxe" ] && restoreRamBoot
-
 # Check if DSM zImage/Ramdisk is changed, patch it if necessary, update Files if necessary
 ZIMAGE_HASH="$(readConfigKey "zimage-hash" "${USER_CONFIG_FILE}")"
 ZIMAGE_HASH_CUR="$(sha256sum "${ORI_ZIMAGE_FILE}" 2>/dev/null | awk '{print $1}')"
@@ -64,8 +61,6 @@ BUILDNUM="$(readConfigKey "buildnum" "${USER_CONFIG_FILE}")"
 SMALLNUM="$(readConfigKey "smallnum" "${USER_CONFIG_FILE}")"
 KERNEL="$(readConfigKey "kernel" "${USER_CONFIG_FILE}")"
 KVER="$(readConfigKey "platforms.${PLATFORM}.productvers.\"${PRODUCTVER}\".kver" "${P_FILE}")"
-# A network boot: DSM's synoboot in RAM needs a 5.10 kernel (see makearc)
-[ "${BUS}" = "pxe" ] && [ "${KVER:0:1}" != "5" ] && die "Network boot needs a model with a 5.10 kernel: ${MODEL} has ${KVER}"
 CPU="$(grep -m1 'model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2 | sed -E 's/@ [0-9.]+[[:space:]]*GHz//g' | sed -E 's/ CPU//g' | sed -E 's/^[[:space:]]*//')"
 CPUCHT="$(grep -c ^processor /proc/cpuinfo 2>/dev/null)"
 CPUCNT="$(awk -F': ' '/^physical id/{p=$2} /^core id/{print p","$2}' /proc/cpuinfo 2>/dev/null | sort -u | wc -l)"
@@ -238,7 +233,7 @@ if [ -z "${KVER}" ]; then
   exit 1
 fi
 if [ "${KVER:0:1}" -lt 5 ]; then
-  if [ "${BUS}" != "usb" ] && [ "${BUS}" != "pxe" ]; then
+  if [ "${BUS}" != "usb" ]; then
     SZ=$(blockdev --getsz "${LOADER_DISK}" 2>/dev/null) # SZ=$(cat /sys/block/${LOADER_DISK/\/dev\//}/size)
     SS=$(blockdev --getss "${LOADER_DISK}" 2>/dev/null) # SS=$(cat /sys/block/${LOADER_DISK/\/dev\//}/queue/hw_sector_size)
     SIZE=$((${SZ:-0} * ${SS:-0} / 1024 / 1024 + 10))
@@ -386,8 +381,6 @@ checkCmdlineLength() {
 
 # Boot
 DIRECTBOOT="$(readConfigKey "directboot" "${USER_CONFIG_FILE}")"
-# A network boot has no GRUB to come back to with the loader: kexec only
-[ "${BUS}" = "pxe" ] && DIRECTBOOT="false"
 # hyperv joins parallels/xen here: kexec is not reliable on any of them. A
 # Hyper-V guest shares mutable state with the host -- the VP Assist Pages, the
 # hypercall page and the TSC reference page -- and the outgoing kernel has to
@@ -466,14 +459,7 @@ else
 
   # Executes DSM kernel via KEXEC
   if [ -f "${MOD_ZIMAGE_FILE}" ] && [ -f "${MOD_RDGZ_FILE}" ]; then
-    BOOT_RDGZ_FILE="${MOD_RDGZ_FILE}"
-    if [ "${BUS}" = "pxe" ]; then
-      # A network boot: DSM's synoboot in RAM (see makeRamBootInitrd)
-      BOOT_RDGZ_FILE="${TMP_PATH}/initrd-dsm-ram"
-      makeRamBootInitrd "${LOADER_DISK}" "${MOD_RDGZ_FILE}" "${BOOT_RDGZ_FILE}" || die "Failed to give DSM a boot disk in RAM!"
-      CMDLINE_LINE+=" synoboot_ram"
-    fi
-    kexec -l "${MOD_ZIMAGE_FILE}" --initrd "${BOOT_RDGZ_FILE}" --command-line="${CMDLINE_LINE}" >"${LOG_FILE}" 2>&1 || die "Failed to load DSM Kernel!"
+    kexec -l "${MOD_ZIMAGE_FILE}" --initrd "${MOD_RDGZ_FILE}" --command-line="${CMDLINE_LINE}" >"${LOG_FILE}" 2>&1 || die "Failed to load DSM Kernel!"
   else
     echo -e "\033[1;31mDSM Kernel or Ramdisk not found!\033[0m"
     sleep 5
