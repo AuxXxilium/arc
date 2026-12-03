@@ -498,12 +498,61 @@ function _dhcpcd_reload() {
 function getBus() {
   local BUS=""
   [ -f "/.dockerenv" ] && BUS="docker"
+  # A network boot (PXE) attaches the loader's image as a loop device in RAM
+  [ -z "${BUS}" ] && echo "${1}" | grep -q "^/dev/loop[0-9]*$" && BUS="pxe"
   # usb/ata(ide)/sata/sas/spi(scsi)/virtio/mmc/nvme
   [ -z "${BUS}" ] && BUS=$(lsblk -dpno KNAME,TRAN 2>/dev/null | grep "${1} " | awk '{print $2}' | sed 's/^ata$/ide/' | sed 's/^spi$/scsi/')
   # usb/scsi(ide/sata/sas)/virtio/mmc/nvme/vmbus/xen(xvd)
   [ -z "${BUS}" ] && BUS=$(lsblk -dpno KNAME,SUBSYSTEMS 2>/dev/null | grep "${1} " | awk '{split($2,a,":"); if(length(a)>1) print a[length(a)-1]}' | sed 's/_host//' | sed 's/^.*xen.*$/xen/')
   [ -z "${BUS}" ] && BUS="unknown"
   echo "${BUS}"
+  return 0
+}
+
+###############################################################################
+# DSM's synoboot in RAM, for a network (PXE) boot
+# 1 - loader disk (/dev/loopN), 2 - DSM's initrd, 3 - output
+#
+# There is no disk to become synoboot, and the loader's RAM disk is gone once
+# DSM's kernel runs. The loader's p1 and p2 (DSM's zImage/rd.gz, which DSM's
+# installer and updates rewrite) are copied, a small empty p3 added, all behind
+# an MBR, and the image appended to DSM's initrd as a gzipped cpio. With
+# synoboot_ram on the command line redpill turns /synoboot.img into
+# /dev/synoboot{,1,2,3} (arc-lkm-source shim/boot_dev/ram_boot_shim.c).
+# Nothing DSM writes there survives a reboot.
+function makeRamBootInitrd() {
+  local D="${1}" IN="${2}" OUT="${3}" W="${TMP_PATH}/ramboot"
+  local N="${D#/dev/}" S1 S2 O1 O2 O3 P3 TOTAL SZ RET=0
+  rm -rf "${W}" && mkdir -p "${W}" || return 1
+  S1="$(cat "/sys/block/${N}/${N}p1/size" 2>/dev/null)"
+  S2="$(cat "/sys/block/${N}/${N}p2/size" 2>/dev/null)"
+  [ -z "${S1}" ] || [ -z "${S2}" ] && return 1
+  P3=32768 # 16 MiB in sectors
+  O1=2048
+  O2=$(((O1 + S1 + 2047) / 2048 * 2048))
+  O3=$(((O2 + S2 + 2047) / 2048 * 2048))
+  TOTAL=$((O3 + P3))
+  truncate -s $((TOTAL * 512)) "${W}/synoboot.img" || return 1
+  printf 'label: dos\n%s,%s,c,*\n%s,%s,83\n%s,%s,83\n' "${O1}" "${S1}" "${O2}" "${S2}" "${O3}" "${P3}" |
+    sfdisk -q "${W}/synoboot.img" >/dev/null 2>&1 || return 1
+  # Read-only for the copy: a mounted ext4 copied as it is needs a journal replay
+  sync
+  mount -o remount,ro "${PART1_PATH}" 2>/dev/null || true
+  mount -o remount,ro "${PART2_PATH}" 2>/dev/null || true
+  dd if="${D}p1" of="${W}/synoboot.img" bs=512 seek="${O1}" count="${S1}" conv=notrunc,sparse status=none || RET=1
+  dd if="${D}p2" of="${W}/synoboot.img" bs=512 seek="${O2}" count="${S2}" conv=notrunc,sparse status=none || RET=1
+  mount -o remount,rw "${PART1_PATH}" 2>/dev/null || true
+  mount -o remount,rw "${PART2_PATH}" 2>/dev/null || true
+  [ ${RET} -eq 0 ] || return 1
+  truncate -s $((P3 * 512)) "${W}/p3.img" && mkfs.ext4 -q -F -L ARC3 -m 0 "${W}/p3.img" >/dev/null 2>&1 || return 1
+  dd if="${W}/p3.img" of="${W}/synoboot.img" bs=512 seek="${O3}" conv=notrunc,sparse status=none || return 1
+  rm -f "${W}/p3.img"
+  cp -f "${IN}" "${OUT}" || return 1
+  # The next archive starts on a 4-byte boundary; the kernel skips the zeros
+  SZ=$(stat -c %s "${OUT}")
+  [ $((SZ % 4)) -ne 0 ] && head -c $((4 - SZ % 4)) /dev/zero >>"${OUT}"
+  (cd "${W}" && echo synoboot.img | cpio -o -H newc --quiet | gzip -1) >>"${OUT}" || return 1
+  rm -rf "${W}"
   return 0
 }
 

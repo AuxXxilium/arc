@@ -278,6 +278,8 @@ for ADDON in ${SYSADDONS}; do
       exit 1
     fi
     echo "/addons/${ADDON}.sh \${1}" >>"${RAMDISK_PATH}/addons/addons.sh" 2>>"${LOG_FILE}" || { echo "ERROR: Addon ${ADDON} failed to register" | tee -a "${LOG_FILE}" && exit 1; }
+    # A network boot's synoboot image: redpill has copied it into its RAM disk
+    [ "${ADDON}" = "redpill" ] && echo '[ "${1}" = "early" ] && rm -f /synoboot.img' >>"${RAMDISK_PATH}/addons/addons.sh"
   else
     echo "ERROR: System addon ${ADDON} failed to install" | tee -a "${LOG_FILE}"
     exit 1

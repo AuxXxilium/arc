@@ -176,13 +176,13 @@ fi
 echo
 
 # Bus Check
-BUSLIST="usb sata sas scsi nvme mmc ide virtio vmbus xen docker"
+BUSLIST="usb sata sas scsi nvme mmc ide virtio vmbus xen docker pxe"
 if [ "${BUS}" = "usb" ]; then
   VID="0x$(udevadm info --query property --name "${LOADER_DISK}" 2>/dev/null | grep "ID_VENDOR_ID" | cut -d= -f2)"
   PID="0x$(udevadm info --query property --name "${LOADER_DISK}" 2>/dev/null | grep "ID_MODEL_ID" | cut -d= -f2)"
   [ "${VID}" = "0x" ] || [ "${PID}" = "0x" ] && die "The loader disk does not support the current USB Portable Hard Disk."
-elif [ "${BUS}" = "docker" ]; then
-  : # Docker has no loader disk bus to check
+elif [ "${BUS}" = "docker" ] || [ "${BUS}" = "pxe" ]; then
+  : # Docker and a network boot have no loader disk bus to check
 elif ! (echo "${BUSLIST}" | grep -wq "${BUS}"); then
   die "$(printf "The loader disk does not support the current %s, only %s are supported." "${BUS}" "${BUSLIST// /\/}")"
 fi

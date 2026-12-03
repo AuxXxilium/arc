@@ -233,7 +233,7 @@ if [ -z "${KVER}" ]; then
   exit 1
 fi
 if [ "${KVER:0:1}" -lt 5 ]; then
-  if [ "${BUS}" != "usb" ]; then
+  if [ "${BUS}" != "usb" ] && [ "${BUS}" != "pxe" ]; then
     SZ=$(blockdev --getsz "${LOADER_DISK}" 2>/dev/null) # SZ=$(cat /sys/block/${LOADER_DISK/\/dev\//}/size)
     SS=$(blockdev --getss "${LOADER_DISK}" 2>/dev/null) # SS=$(cat /sys/block/${LOADER_DISK/\/dev\//}/queue/hw_sector_size)
     SIZE=$((${SZ:-0} * ${SS:-0} / 1024 / 1024 + 10))
@@ -381,6 +381,8 @@ checkCmdlineLength() {
 
 # Boot
 DIRECTBOOT="$(readConfigKey "directboot" "${USER_CONFIG_FILE}")"
+# A network boot has no GRUB to come back to with the loader: kexec only
+[ "${BUS}" = "pxe" ] && DIRECTBOOT="false"
 # hyperv joins parallels/xen here: kexec is not reliable on any of them. A
 # Hyper-V guest shares mutable state with the host -- the VP Assist Pages, the
 # hypercall page and the TSC reference page -- and the outgoing kernel has to
@@ -459,7 +461,14 @@ else
 
   # Executes DSM kernel via KEXEC
   if [ -f "${MOD_ZIMAGE_FILE}" ] && [ -f "${MOD_RDGZ_FILE}" ]; then
-    kexec -l "${MOD_ZIMAGE_FILE}" --initrd "${MOD_RDGZ_FILE}" --command-line="${CMDLINE_LINE}" >"${LOG_FILE}" 2>&1 || die "Failed to load DSM Kernel!"
+    BOOT_RDGZ_FILE="${MOD_RDGZ_FILE}"
+    if [ "${BUS}" = "pxe" ]; then
+      # A network boot: DSM's synoboot in RAM (see makeRamBootInitrd)
+      BOOT_RDGZ_FILE="${TMP_PATH}/initrd-dsm-ram"
+      makeRamBootInitrd "${LOADER_DISK}" "${MOD_RDGZ_FILE}" "${BOOT_RDGZ_FILE}" || die "Failed to give DSM a boot disk in RAM!"
+      CMDLINE_LINE+=" synoboot_ram"
+    fi
+    kexec -l "${MOD_ZIMAGE_FILE}" --initrd "${BOOT_RDGZ_FILE}" --command-line="${CMDLINE_LINE}" >"${LOG_FILE}" 2>&1 || die "Failed to load DSM Kernel!"
   else
     echo -e "\033[1;31mDSM Kernel or Ramdisk not found!\033[0m"
     sleep 5
