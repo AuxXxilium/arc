@@ -1,6 +1,9 @@
 #!/bin/sh
 # ramboot.sh: DSM's synoboot on a network boot (written by Arc)
-ramboot() { [ -b /dev/synoboot ] && [ ! -e /sys/block/synoboot/device ]; }
+# redpill's RAM disk is the only block device registered as "synoboot": a
+# stick or a SATA boot disk is an sd disk that udev names synoboot (on 5.10
+# SATA with no /sys/block/synoboot at all)
+ramboot() { grep -qE '^ *[0-9]+ synoboot$' /proc/devices 2>/dev/null; }
 U=/tmpRoot/usr/lib/systemd/system
 case "${1}" in
 early)
@@ -10,6 +13,7 @@ late)
   [ -d /tmpRoot/usr ] || exit 0
   if ! ramboot; then
     rm -f "${U}/arc-ramboot.service" "${U}/multi-user.target.wants/arc-ramboot.service" /tmpRoot/usr/arc/ramboot-save.sh
+    rm -rf /tmpRoot/usr/arc/synoboot2 /tmpRoot/usr/arc/synoboot2.new /tmpRoot/usr/arc/synoboot2.old
     exit 0
   fi
   echo "Installing ramboot - synoboot is RAM: arc-ramboot.service keeps synoboot2 in /usr/arc/synoboot2"
@@ -26,7 +30,7 @@ late)
 D=/usr/arc/synoboot2
 M=/run/arc-ramboot
 F=/proc/sys/kernel/syno_install_flag
-[ -b /dev/synoboot2 ] && [ ! -e /sys/block/synoboot/device ] || exit 0
+[ -b /dev/synoboot2 ] && grep -qE '^ *[0-9]+ synoboot$' /proc/devices || exit 0
 [ "${1}" = "start" ] && [ -f "${D}/zImage" ] && [ -f "${D}/machine.key" ] && exit 0
 mkdir -p "${M}"
 # DSM's kernel refuses to mount synoboot unless the install flag is set.
