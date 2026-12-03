@@ -34,6 +34,8 @@ function arcModel() {
         DT="$(readConfigKey "platforms.${A}.dt" "${P_FILE}")"
         KVER="$(readConfigEntriesArray "platforms.${A}.productvers" "${P_FILE}" | while read -r V; do K="$(readConfigKey "platforms.${A}.productvers.\"${V}\".kver" "${P_FILE}")"; [ -n "${K}" ] && echo "${K}" && break; done)"
         KVERM="$(echo "${KVER}" | awk -F'.' '{print $1".x"}')"
+        # A network boot: DSM's synoboot in RAM needs a 5.10 kernel
+        [ "${BUS}" = "pxe" ] && [ "${KVER:0:1}" != "5" ] && continue
         PLTCNT="$(readConfigKey "platforms.${A}.ccnt" "${P_FILE}")"
         FLAGS="$(readConfigArray "platforms.${A}.flags" "${P_FILE}")"
         BETA=""
@@ -522,6 +524,25 @@ function makearc() {
   CONFDONE="$(readConfigKey "arc.confdone" "${USER_CONFIG_FILE}")"
   PAT_URL="$(readConfigKey "paturl" "${USER_CONFIG_FILE}")"
   PAT_HASH="$(readConfigKey "pathash" "${USER_CONFIG_FILE}")"
+  # A network boot: DSM's synoboot in RAM needs a 5.10 kernel; a loader
+  # built for a 4.4 model would not boot
+  if [ "${BUS}" = "pxe" ]; then
+    local KV
+    KV="$(readConfigKey "platforms.${PLATFORM}.productvers.\"${PRODUCTVER}\".kver" "${P_FILE}")"
+    if [ -n "${KV}" ] && [ "${KV:0:1}" != "5" ]; then
+      MSG="Network boot needs a model with a 5.10 kernel.
+${MODEL} (${PLATFORM}, ${KV}) cannot boot over the network:
+choose another model, or boot Arc from a disk."
+      echo -e "${MSG}" >/dev/ttyS0 2>/dev/null || true
+      if [ "${ARC_MODE}" = "config" ]; then
+        dialog --backtitle "$(backtitle)" --title "Build Loader" --colors --msgbox "${MSG}" 0 0
+      else
+        dialog --backtitle "$(backtitle)" --title "Build Loader" --colors --infobox "${MSG}" 0 0
+        sleep 10
+      fi
+      return 1
+    fi
+  fi
   ARC_BACKUP="$(readConfigKey "arc.backup" "${USER_CONFIG_FILE}")"
   ARC_OFFLINE="$(readConfigKey "arc.offline" "${USER_CONFIG_FILE}")"
   ARC_PATCH="$(readConfigKey "arc.patch" "${USER_CONFIG_FILE}")"

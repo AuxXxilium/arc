@@ -64,6 +64,8 @@ BUILDNUM="$(readConfigKey "buildnum" "${USER_CONFIG_FILE}")"
 SMALLNUM="$(readConfigKey "smallnum" "${USER_CONFIG_FILE}")"
 KERNEL="$(readConfigKey "kernel" "${USER_CONFIG_FILE}")"
 KVER="$(readConfigKey "platforms.${PLATFORM}.productvers.\"${PRODUCTVER}\".kver" "${P_FILE}")"
+# A network boot: DSM's synoboot in RAM needs a 5.10 kernel (see makearc)
+[ "${BUS}" = "pxe" ] && [ "${KVER:0:1}" != "5" ] && die "Network boot needs a model with a 5.10 kernel: ${MODEL} has ${KVER}"
 CPU="$(grep -m1 'model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2 | sed -E 's/@ [0-9.]+[[:space:]]*GHz//g' | sed -E 's/ CPU//g' | sed -E 's/^[[:space:]]*//')"
 CPUCHT="$(grep -c ^processor /proc/cpuinfo 2>/dev/null)"
 CPUCNT="$(awk -F': ' '/^physical id/{p=$2} /^core id/{print p","$2}' /proc/cpuinfo 2>/dev/null | sort -u | wc -l)"

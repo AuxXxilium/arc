@@ -1,0 +1,38 @@
+#!/bin/sh
+#
+# S45pxe: the loader disk in RAM, for a network boot (iPXE, GRUB, PXELINUX).
+# pxe_img=<url> (raw/.zst/.xz/.gz), pxe_sha256=, pxe_cfg=<url of a user-config.yml>.
+# Attaches the image as a loop device; .bashrc finds ARC1..3 on it as on a stick.
+case "$1" in start) ;; *) exit 0 ;; esac
+IMG="" CFG="" SHA=""
+for w in $(cat /proc/cmdline); do
+	case "$w" in
+	pxe_img=*) IMG="${w#pxe_img=}" ;;
+	pxe_cfg=*) CFG="${w#pxe_cfg=}" ;;
+	pxe_sha256=*) SHA="${w#pxe_sha256=}" ;;
+	esac
+done
+[ -n "$IMG" ] || exit 0
+blkid -L ARC1 >/dev/null 2>&1 && { echo "pxe: a loader disk is present; $IMG not used"; exit 0; }
+n=0; while [ "$n" -lt 90 ]; do ip -4 addr show scope global 2>/dev/null | grep -q inet && break; n=$((n + 1)); sleep 1; done
+mkdir -p /pxe
+f=/pxe/img
+echo "pxe: fetching $IMG"
+n=0; until curl -fsS --connect-timeout 10 --max-time 600 -o "$f" "$IMG"; do n=$((n + 1)); [ "$n" -ge 12 ] && { echo "pxe: download failed"; exit 0; }; sleep 5; done
+if [ -n "$SHA" ] && ! echo "$SHA  $f" | sha256sum -c --status; then echo "pxe: sha256 mismatch"; rm -f "$f"; exit 0; fi
+case "$IMG" in
+*.zst) zstd -dq --sparse "$f" -o /pxe/loader.img && rm -f "$f" ;;
+*.xz) xz -dc "$f" | dd of=/pxe/loader.img conv=sparse bs=1M status=none && rm -f "$f" ;;
+*.gz) gzip -dc "$f" | dd of=/pxe/loader.img conv=sparse bs=1M status=none && rm -f "$f" ;;
+*) mv "$f" /pxe/loader.img ;;
+esac
+# BusyBox losetup has no --show: the free device first, then attached
+DEV=$(losetup -f) && losetup -P "$DEV" /pxe/loader.img || { echo "pxe: losetup failed"; exit 0; }
+udevadm settle --timeout=10 2>/dev/null
+echo "pxe: loader disk in RAM on $DEV"
+if [ -n "$CFG" ]; then
+	mkdir -p /pxe/p1 && mount "${DEV}p1" /pxe/p1 && {
+		curl -fsS --max-time 60 -o /pxe/p1/user-config.yml "$CFG" && echo "pxe: config from $CFG"
+		umount /pxe/p1
+	}
+fi
