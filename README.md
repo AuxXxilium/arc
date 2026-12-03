@@ -85,8 +85,6 @@ A custom kernel replaces Synology's stock kernel: `legacy` adds hybrid CPU and w
 
 Arc also runs in Docker, through a QEMU VM — see [docker.md](docker.md).
 
-Arc can also start over the network (PXE), on models with a 5.10 kernel — see [pxe.md](pxe.md).
-
 ---
 
 ## ⬆️ Updates
