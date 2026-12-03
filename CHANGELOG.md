@@ -7,6 +7,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 **Update**
 - Updating the loader no longer fails at GRUB when the loader's first partition is nearly full: GRUB is then replaced in place. The debug logs there stay, so they can still be read in config mode; only booting DSM clears them.
 
+**Debug logs**
+- With dbgutils, the debug logs on the loader disk hold only the last DSM boot, however DSM was started, and each log is at most 2 MB, so they no longer take the room an update needs.
+- dbgutils no longer risks emptying the loader's first partition when it cannot unmount it.
+
 ## 4.2.18
 
 *2026-12-03*
