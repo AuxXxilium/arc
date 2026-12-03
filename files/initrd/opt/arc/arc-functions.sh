@@ -680,6 +680,12 @@ function bootcheck() {
     dialog --backtitle "$(backtitle)" --title "Arc Boot" \
       --infobox "Booting DSM...\nPlease stay patient!" 4 25
     sleep 2
+    # A network boot: a reboot is a new network boot, which builds again;
+    # boot.sh starts DSM from here instead (kexec)
+    if [ "$(getBus "${LOADER_DISK}")" = "pxe" ]; then
+      boot.sh
+      exit 0
+    fi
     exec reboot
   fi
   return

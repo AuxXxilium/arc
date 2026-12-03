@@ -551,8 +551,16 @@ function makeRamBootInitrd() {
   # The next archive starts on a 4-byte boundary; the kernel skips the zeros
   SZ=$(stat -c %s "${OUT}")
   [ $((SZ % 4)) -ne 0 ] && head -c $((4 - SZ % 4)) /dev/zero >>"${OUT}"
+  SZ=$(stat -c %s "${OUT}")
   (cd "${W}" && echo synoboot.img | cpio -o -H newc --quiet | gzip -1) >>"${OUT}" || return 1
   rm -rf "${W}"
+  # A cut-short archive (a full /tmp) is only a warning to the kernel, which
+  # then keeps the whole initrd in RAM as /initrd.image: checked here
+  tail -c +$((SZ + 1)) "${OUT}" | gzip -t 2>/dev/null || { echo "synoboot image archive is incomplete ($(df -h "${TMP_PATH}" | awk 'NR==2 {print $4}') free in ${TMP_PATH})"; return 1; }
+  # Zeros after it, which the kernel skips: DSM's kernel got the initrd 64
+  # bytes short from kexec here (seen in QEMU), which cut off the end of the
+  # gzip stream - only DSM's own cpio padding is lost that way otherwise
+  head -c 4096 /dev/zero >>"${OUT}" || return 1
   return 0
 }
 
