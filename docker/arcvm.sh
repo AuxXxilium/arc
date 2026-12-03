@@ -39,7 +39,15 @@ IMG="${STORAGE}/loader.img"
 INFO="${STORAGE}/loader.info"
 export MTOOLS_SKIP_CHECK=1
 
-log() { printf '[%s] %s\n' "${LOADER}" "$*"; }
+# While the VM runs, its serial console shares the output and may stop
+# mid-line (a login prompt): start on a line of our own.
+log() {
+  if [ -n "${QPID:-}" ]; then
+    printf '\n[%s] %s\n' "${LOADER}" "$*"
+  else
+    printf '[%s] %s\n' "${LOADER}" "$*"
+  fi
+}
 die() {
   printf '[%s] error: %s\n' "${LOADER}" "$*" >&2
   exit 1
