@@ -106,7 +106,7 @@ its own update (see [Updates](#updates)).
 | `MAC` | random, kept in the volume | the VM's network card |
 | `BOOT_MODE` | `legacy` | `uefi` boots with OVMF; its variables are kept in the volume |
 | `AUTO_UPDATE` | `0` | `1`: update the loader at this start when a newer release exists |
-| `ARX_PASSWORD` | `arx` | Arx only: the loader's password, needed for `AUTO_UPDATE` |
+| `ARX_PASSWORD` | `arx` | Arx only: the loader's password, for `AUTO_UPDATE` on an Arx without its update entry |
 | `VNC` | `0` | `1`: the VM's screen on port 5900 (publish it with `-p 5900:5900`) |
 | `SHUTDOWN_TIMEOUT` | `110` | seconds DSM gets to shut down on `docker stop` |
 | `GITHUB_TOKEN` | | optional, against GitHub's API rate limit |
@@ -138,9 +138,10 @@ loader and starts DSM on its own. The file is renamed to `*.seeded` afterwards.
   - Arc: with `AUTO_UPDATE=1`, a start that finds a newer release boots Arc's Update
     Mode. It downloads the update, checks it, keeps `user-config.yml`, rebuilds and
     starts DSM.
-  - Arx: with `AUTO_UPDATE=1`, the container starts the loader in config mode and
-    drives its web API: update, restart, build, start DSM. This needs `ARX_PASSWORD`
-    and `NETWORK=user`.
+  - Arx: with `AUTO_UPDATE=1`, a start that finds a newer release boots Arx's update
+    entry, which updates the loader, rebuilds and starts DSM, as Arc does. An Arx
+    from before that entry is updated through its web API instead (update, restart,
+    build, start DSM), which needs `ARX_PASSWORD` and `NETWORK=user`.
   - Without `AUTO_UPDATE`, update from the loader's web UI, as on real hardware.
 - **DSM:** as usual, inside DSM.
 

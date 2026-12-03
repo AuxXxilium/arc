@@ -977,7 +977,7 @@ stage_pack() {
   build_grub
   make_grub_disk
 
-  rm -f arc.img arc*.vmdk arc.vhd arc.vhdx arc.vmc arc.ova arc-*.zip update-*.zip update-*.hash
+  rm -f arc.img arc*.vmdk arc.vhd arc.vhdx arc.vmc arc.ova arc-*.zip update-*.zip update-*.hash SHA256SUMS
   info "version           ${VERSION} (${BUILD})"
 
   info "staging"
@@ -1097,8 +1097,12 @@ pack_release() {
   zip -q9 "arc-${v}.ova.zip" "arc.ova"
   (cd "${STAGE}" && zip -qr "${HERE}/update-${v}.zip" ./p1 ./p3)
   sha256sum "update-${v}.zip" >"update-${v}.hash"
+  # One file with every release file's sha256, for whoever downloads them
+  # without the loader's updater: the Docker image (docker/arcvm.sh) checks
+  # the img.zip against it before it installs anything.
+  sha256sum arc-"${v}".*.zip "update-${v}.zip" >SHA256SUMS
 
-  for f in arc-"${v}".*.zip "update-${v}.zip" "update-${v}.hash"; do
+  for f in arc-"${v}".*.zip "update-${v}.zip" "update-${v}.hash" SHA256SUMS; do
     info "  ${f}  ($(du -h "${f}" | cut -f1))"
   done
 }
@@ -1271,7 +1275,7 @@ publish_release() {
   [ -f "${STATE}" ] && . "${STATE}"
   log "publishing ${VERSION} on ${RELEASE_REPO}"
   release_draft
-  for f in arc-"${VERSION}".*.zip "update-${VERSION}.zip" "update-${VERSION}.hash"; do
+  for f in arc-"${VERSION}".*.zip "update-${VERSION}.zip" "update-${VERSION}.hash" SHA256SUMS; do
     upload_asset "${f}"
   done
 
@@ -1406,7 +1410,7 @@ menu_clean() {
 
   case "${what}" in
   a)
-    rm -f arc.img arc*.vmdk arc.vhd arc.vhdx arc.vmc arc.ova arc-*.zip update-*.zip update-*.hash
+    rm -f arc.img arc*.vmdk arc.vhd arc.vhdx arc.vmc arc.ova arc-*.zip update-*.zip update-*.hash SHA256SUMS
     info "removed the images and zips"
     ;;
   b)
@@ -1426,7 +1430,7 @@ menu_clean() {
     printf '    this drops the buildroot clone and its downloads too. type yes: '
     read -r confirm || return 0
     if [ "${confirm}" = "yes" ]; then
-      rm -f arc.img arc*.vmdk arc.vhd arc.vhdx arc.vmc arc.ova arc-*.zip update-*.zip update-*.hash
+      rm -f arc.img arc*.vmdk arc.vhd arc.vhdx arc.vmc arc.ova arc-*.zip update-*.zip update-*.hash SHA256SUMS
       git clean -fdxq -- files/p1 files/p3
       rm -rf br "${WORK}"
       info "removed everything"

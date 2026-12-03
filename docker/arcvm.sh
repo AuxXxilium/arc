@@ -190,7 +190,8 @@ seedConfig() {
 # AUTO_UPDATE=1: only the loader's own update path, never a new image.
 #   arc: GRUB's "Arc Update Mode" (next_entry=update) downloads the update
 #        zip, checks it, keeps user-config.yml, rebuilds, boots DSM.
-#   arx: no update entry; the loader comes up in config mode and its web
+#   arx: its "Arx update" entry where the loader has one (as arc); older
+#        ones have none: the loader comes up in config mode and its web
 #        API runs update -> reboot to rebuild -> DSM (arxUpdate below).
 
 autoUpdate() {
@@ -211,6 +212,13 @@ autoUpdate() {
   case "${LOADER}" in
   arc) setNextEntry update ;;
   arx)
+    # An Arx with its own update entry (GRUB's "Arx update", arx_mode=update)
+    # updates, rebuilds and starts DSM by itself, as Arc's Update Mode does:
+    # no password, no API. Older ones only through the web API below.
+    if p1Read boot/grub/grub.cfg | grep -q -- '--id update'; then
+      setNextEntry update
+      return 0
+    fi
     [ "${NETWORK}" = "user" ] || {
       log "AUTO_UPDATE for arx needs NETWORK=user (the API is reached on loopback)"
       return 0
