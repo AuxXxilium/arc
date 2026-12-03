@@ -281,7 +281,8 @@ for ADDON in ${SYSADDONS}; do
     # A network boot: ramboot.sh drops the synoboot image redpill has copied
     # into its RAM disk, and gives DSM arc-ramboot.service, which keeps
     # synoboot2 on md0 (restoreRamBoot puts it back at the next boot)
-    if [ "${ADDON}" = "redpill" ]; then
+    # Only on a network boot: a boot from a disk gets nothing of it.
+    if [ "${ADDON}" = "redpill" ] && isPxeBoot; then
       cp -f "${ARC_PATH}/include/ramboot.sh" "${RAMDISK_PATH}/addons/ramboot.sh" && makeExecutable "${RAMDISK_PATH}/addons/ramboot.sh" || exit 1
       echo "/addons/ramboot.sh \${1}" >>"${RAMDISK_PATH}/addons/addons.sh"
     fi

@@ -493,13 +493,30 @@ function _dhcpcd_reload() {
 }
 
 ###############################################################################
+# A network (PXE) boot: S45pxe fetched the image named by pxe_img= on the
+# kernel command line and attached it as a loop device backed by
+# /pxe/loader.img, and that is the loader disk. Every PXE path asks this
+# (through getBus "pxe"), so none of it runs on a boot from a disk: not with
+# pxe_img= on the command line and an ARC1 disk present (S45pxe leaves it
+# alone), not with some other loop device about.
+# 1 - loader disk (default: ${LOADER_DISK}, else the disk of ARC1)
+function isPxeBoot() {
+  local D="${1:-${LOADER_DISK}}"
+  [ -z "${D}" ] && D="$(blkid -L ARC1 2>/dev/null | sed -E 's/p?1$//')"
+  D="${D#/dev/}"
+  case "${D}" in loop[0-9]*) ;; *) return 1 ;; esac
+  grep -qE '(^| )pxe_img=' /proc/cmdline 2>/dev/null || return 1
+  [ "$(cat "/sys/block/${D}/loop/backing_file" 2>/dev/null)" = "/pxe/loader.img" ]
+}
+
+###############################################################################
 # get bus of disk
 # 1 - device path
 function getBus() {
   local BUS=""
   [ -f "/.dockerenv" ] && BUS="docker"
-  # A network boot (PXE) attaches the loader's image as a loop device in RAM
-  [ -z "${BUS}" ] && echo "${1}" | grep -q "^/dev/loop[0-9]*$" && BUS="pxe"
+  # A network boot (PXE): the loader's image as a loop device in RAM
+  [ -z "${BUS}" ] && isPxeBoot "${1}" && BUS="pxe"
   # usb/ata(ide)/sata/sas/spi(scsi)/virtio/mmc/nvme
   [ -z "${BUS}" ] && BUS=$(lsblk -dpno KNAME,TRAN 2>/dev/null | grep "${1} " | awk '{print $2}' | sed 's/^ata$/ide/' | sed 's/^spi$/scsi/')
   # usb/scsi(ide/sata/sas)/virtio/mmc/nvme/vmbus/xen(xvd)
