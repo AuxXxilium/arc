@@ -4,6 +4,9 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+**Update**
+- Updating the loader no longer fails at GRUB when the loader's first partition is nearly full: the debug logs there go first (the loader deletes them at every boot anyway), and if room is still short, GRUB is replaced in place.
+
 ## 4.2.18
 
 *2026-12-03*

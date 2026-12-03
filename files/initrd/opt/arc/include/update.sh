@@ -545,9 +545,27 @@ function updateGrub() {
 
 # Put a copy of ${1} at ${2}. The copy is made beside ${2} first, so ${2} is
 # the old directory or the whole new one, never half of each.
+#
+# p1 is 50 MB and the copy beside needs room for a second set of modules
+# (about 3 MB). When it is short of that, the dbgutils addon's logs go first
+# (they copy DSM's messages onto p1 at every boot stage, and boot.sh deletes
+# them at every boot anyway). When it is still short, ${2} is replaced in
+# place: removed, then copied. Arc Control and Arx do the same.
 function replaceGrubDir() {
+  local NEED FREE
   [ -d "${1}" ] || return 0
   rm -rf "${2}.new" "${2}.old"
+  NEED=$(($(du -sk "${1}" 2>/dev/null | cut -f1) + 512))
+  FREE="$(df -Pk "${PART1_PATH}" 2>/dev/null | awk 'NR == 2 { print $4 + 0 }')"
+  if [ "${FREE:-0}" -lt "${NEED}" ] && [ -d "${PART1_PATH}/logs" ]; then
+    rm -rf "${PART1_PATH}/logs"
+    FREE="$(df -Pk "${PART1_PATH}" 2>/dev/null | awk 'NR == 2 { print $4 + 0 }')"
+  fi
+  if [ "${FREE:-0}" -lt "${NEED}" ]; then
+    rm -rf "${2}"
+    cp -r "${1}" "${2}"
+    return $?
+  fi
   cp -r "${1}" "${2}.new" || { rm -rf "${2}.new"; return 1; }
   if [ -d "${2}" ]; then
     mv -f "${2}" "${2}.old" || { rm -rf "${2}.new"; return 1; }
