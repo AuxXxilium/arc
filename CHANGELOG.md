@@ -4,6 +4,16 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+**SMART**
+- With the smartctl addon, an empty smartctl backup left by an older loader no longer stands in for DSM's smartctl. smartctl now says it is missing instead of silently returning nothing, and DSM's next update backs up DSM's own smartctl again, so SMART readings work once more (addons `26.12.04`).
+
+**Custom kernels**
+- Fixed a crash in the sound core: a program that mapped a sound buffer while it was being changed could crash the system. Custom kernel `26.12.04`, on all platforms.
+
+**Arc Control 5.0.50** (Package Center)
+- Disks passed whole to a DSM VM (Proxmox scsi-block) no longer show as asleep: Arc Control shows their temperature and health and checks them for SMART alerts.
+- Upgrading Arc Control, and its Overview and Network pages on 4.4 models with a virtio network card, no longer write errors to DSM's bash_err.log.
+
 ## 4.2.19
 
 *2026-12-04*
