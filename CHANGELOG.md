@@ -4,6 +4,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 4.2.21
+
+*2026-12-05*
+
 - No changes in Arc itself. Released together with Arx 1.1.21, whose update from the loader page now asks before it restarts and then builds the loader and starts DSM by itself.
 
 ## 4.2.20
