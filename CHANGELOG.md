@@ -12,10 +12,14 @@ What each Arc release brings, the newest first. Arx releases have their own list
   - epyc7002 on DSM 7.2: disk controller drivers loaded as modules can use Synology's SATA hooks, as on DSM 7.3 and 7.4.
   - r1000nk and v1000nk on DSM 7.3: Emulex network cards (be2net) hide their virtual functions, as Synology's own kernel does.
   - All platforms: the power button now works on Intel laptops, mini PCs and tablets that report it through the chipset (Modern Standby), through Intel's button devices or through a tablet's button array, and shuts DSM down. On Intel 12th generation and newer only the button devices work: this kernel has no driver for their chipset's GPIO.
+  - All platforms: Marvell AQC113 network cards (atlantic) use Marvell's driver 2.5.12, so they can wake the computer by magic packet (Wake-on-LAN).
 
 **Addons**
 - Wake-on-LAN (misc): the loader now turns on wake by magic packet only when a network card offers it and has it off. Before, it set it again on every boot, and Intel I210 cards with the vendor igb driver rewrote their settings memory (NVM) each time.
 - CPU frequency scaling (cpufreqscaling): the addon now sets the governor, keeps it for the first two minutes after boot (when DSM switches it on its own) and then stops. Before, it checked every 30 seconds for as long as DSM ran, and on a computer without a frequency driver for its CPU it wrote to the log each time.
+- USB network adapters behind a slow hub or dock (eudev): an adapter that shows up only after the loader has loaded its drivers now gets its driver too. Before, a Realtek adapter on a Legion Go's dock was left without one and DSM had no network.
+- Realtek USB network adapters (eudev): DSM no longer resets them while it starts. Before, every start switched the adapter's mode again; with two adapters their names swapped and one lost its address about a minute after boot.
+- Debug logs (dbgutils): a computer that stays in DSM's installer mode (junior) now leaves logs on the loader disk after one, two and four minutes, and after five minutes without a network it restarts into the loader's configuration, where the logs can be read.
 
 **Modules**
 - The power button now also works on Intel laptops, mini PCs and tablets with Synology's own kernels: Intel's button devices on every platform, and the chipset's GPIO on every platform whose kernel has GPIO support (all except the broadwell family).
