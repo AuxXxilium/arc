@@ -4,6 +4,14 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+**Custom kernels**
+- Custom kernel `26.12.06`:
+  - All platforms: Intel 82599 LS network cards (ixgbe) now get a network port. Before, the card was found but stayed without one.
+  - All platforms: the kernel's count of processes and user namespaces per user is now fixed completely, with its follow-up fixes. Process limits for users and containers stay correct, and counts are no longer left behind when namespaces go away.
+  - r1000nk and v1000nk now match epyc7002 of the same DSM version: they get Synology's SSD cache module (flashcache), the security fixes for the screen console, user namespaces, file change notifications (fanotify), multicast routing and transparent huge pages. Their AMD graphics drivers stay as before.
+  - epyc7002 on DSM 7.2: disk controller drivers loaded as modules can use Synology's SATA hooks, as on DSM 7.3 and 7.4.
+  - r1000nk and v1000nk on DSM 7.3: Emulex network cards (be2net) hide their virtual functions, as Synology's own kernel does.
+
 ## 4.2.21
 
 *2026-12-05*
