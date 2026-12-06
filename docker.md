@@ -1,11 +1,10 @@
-# Arc and Arx in Docker
+# Arc in Docker
 
-The images [`auxxxilium/arc`](https://hub.docker.com/r/auxxxilium/arc) and
-[`auxxxilium/arx`](https://hub.docker.com/r/auxxxilium/arx) run the loader and DSM in a
-QEMU/KVM virtual machine inside a container.
+The image [`auxxxilium/arc`](https://hub.docker.com/r/auxxxilium/arc) runs the Arc loader
+and DSM in a QEMU/KVM virtual machine inside a container.
 
-The image itself contains no loader. On the first start it downloads the latest Arc or
-Arx release from GitHub and checks the download against the release's SHA-256. It then
+The image itself contains no loader. On the first start it downloads the latest Arc
+release from GitHub and checks the download against the release's SHA-256. It then
 unpacks the loader into your volume as `/storage/loader.img`. From then on that file is
 the loader's "USB stick": it holds the loader's config, its build and DSM's own boot
 files. The container never replaces it, so you can remove and recreate the container
@@ -20,8 +19,6 @@ files. The container never replaces it, so you can remove and recreate the conta
 
 ## Quick start
 
-Arc:
-
 ```sh
 docker run -d --name arc \
   --device /dev/kvm --stop-timeout 130 \
@@ -30,17 +27,6 @@ docker run -d --name arc \
   -p 7080:7080 -p 7304:7304 -p 7681:7681 \
   -e RAM_SIZE=6G -e CPU_CORES=4 -e DISK_SIZE=64G \
   auxxxilium/arc
-```
-
-Arx works the same way with `auxxxilium/arx`. Its loader only needs port `7080`:
-
-```sh
-docker run -d --name arx \
-  --device /dev/kvm --stop-timeout 130 \
-  -v /srv/arx:/storage \
-  -p 5000:5000 -p 5001:5001 -p 7080:7080 \
-  -e RAM_SIZE=6G -e CPU_CORES=4 -e DISK_SIZE=64G \
-  auxxxilium/arx
 ```
 
 Then:
@@ -85,15 +71,15 @@ cleanly on `docker stop`. The container presses the VM's power button and waits 
 | `latest` | the current image |
 | `YY.MM.DD` (e.g. `26.12.03`) | a fixed image build |
 
-The tag pins the container image, not the loader. Which loader release gets installed
-is set by `LOADER_VERSION`. After the first start, the loader is updated only through
+The tag pins the container image, not the loader. Which Arc release gets installed is
+set by `LOADER_VERSION`. After the first start, the loader is updated only through
 its own update (see [Updates](#updates)).
 
 ## Settings
 
 | Variable | Default | |
 |---|---|---|
-| `LOADER_VERSION` | `latest` | the release installed on the first start, e.g. `4.2.17` (Arc) or `1.1.17` (Arx) |
+| `LOADER_VERSION` | `latest` | the Arc release installed on the first start, e.g. `4.2.21` |
 | `RAM_SIZE` | `4G` | memory of the DSM VM |
 | `CPU_CORES` | `2` | CPU cores of the DSM VM |
 | `DISK_SIZE` | `32G` | first data disk, `data1.qcow2` in the volume |
@@ -106,7 +92,6 @@ its own update (see [Updates](#updates)).
 | `MAC` | random, kept in the volume | the VM's network card |
 | `BOOT_MODE` | `legacy` | `uefi` boots with OVMF; its variables are kept in the volume |
 | `AUTO_UPDATE` | `0` | `1`: update the loader at this start when a newer release exists |
-| `ARX_PASSWORD` | `arx` | Arx only: the loader's password, for `AUTO_UPDATE` on an Arx without its update entry |
 | `VNC` | `0` | `1`: the VM's screen on port 5900 (publish it with `-p 5900:5900`) |
 | `SHUTDOWN_TIMEOUT` | `110` | seconds DSM gets to shut down on `docker stop` |
 | `GITHUB_TOKEN` | | optional, against GitHub's API rate limit |
@@ -115,19 +100,16 @@ its own update (see [Updates](#updates)).
 At most six disks fit, data disks and `DEVICE`s together.
 
 `USER_PORTS` holds 22, 80, 139, 443, 445, 5000, 5001 and 6690, plus the loader's ports
-(Arc: 7080, 7304, 7681; Arx: 7080). Forwarding a port inside the container does not
+7080, 7304 and 7681. Forwarding a port inside the container does not
 publish it: add a `-p` for every port you want to reach from outside, for example
 `-p 445:445` for SMB or `-p 2222:22` for SSH.
 
 ## Start with a ready config
 
-To skip the loader's web UI, put a config into the volume before the first start:
-
-- Arc: `user-config.yml`
-- Arx: `loader.json`
-
-The container copies it onto the newly installed loader, and the first boot builds the
-loader and starts DSM on its own. The file is renamed to `*.seeded` afterwards.
+To skip the loader's web UI, put a `user-config.yml` into the volume before the first
+start. The container copies it onto the newly installed loader, and the first boot
+builds the loader and starts DSM on its own. The file is renamed to
+`user-config.yml.seeded` afterwards.
 
 ## Updates
 
@@ -135,13 +117,9 @@ loader and starts DSM on its own. The file is renamed to `*.seeded` afterwards.
   volume. That changes neither the loader nor DSM.
 - **The loader:** only through the loader's own update, never by swapping
   `loader.img`:
-  - Arc: with `AUTO_UPDATE=1`, a start that finds a newer release boots Arc's Update
-    Mode. It downloads the update, checks it, keeps `user-config.yml`, rebuilds and
-    starts DSM.
-  - Arx: with `AUTO_UPDATE=1`, a start that finds a newer release boots Arx's update
-    entry, which updates the loader, rebuilds and starts DSM, as Arc does. An Arx
-    from before that entry is updated through its web API instead (update, restart,
-    build, start DSM), which needs `ARX_PASSWORD` and `NETWORK=user`.
+  - With `AUTO_UPDATE=1`, a start that finds a newer release boots Arc's Update Mode.
+    It downloads the update, checks it, keeps `user-config.yml`, rebuilds and starts
+    DSM.
   - Without `AUTO_UPDATE`, update from the loader's web UI, as on real hardware.
 - **DSM:** as usual, inside DSM.
 
@@ -179,7 +157,7 @@ loader and starts DSM on its own. The file is renamed to `*.seeded` afterwards.
 | `uefi-vars.fd` | UEFI variables (`BOOT_MODE=uefi` only) |
 
 Back up the whole volume, with the container stopped. An Arc volume only works with the
-Arc image and an Arx volume only with the Arx image: the container refuses a mix-up.
+Arc image: the container refuses a volume made for another loader.
 
 ## Logs and console
 
@@ -190,7 +168,6 @@ download, the loader's boot and DSM's kernel. With `VNC=1` the screen is on port
 
 ```sh
 docker build --build-arg LOADER=arc -t auxxxilium/arc docker/
-docker build --build-arg LOADER=arx --build-arg PORTS="5000 5001 7080" -t auxxxilium/arx docker/
 ```
 
 The image is Alpine with QEMU. The start script is [`docker/arcvm.sh`](docker/arcvm.sh).
