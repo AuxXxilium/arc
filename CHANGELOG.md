@@ -4,6 +4,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 4.2.22
+
+*2026-12-06*
+
 **Custom kernels**
 - Custom kernel `26.12.06`:
   - All platforms: Intel 82599 LS network cards (ixgbe) now get a network port. Before, the card was found but stayed without one.
