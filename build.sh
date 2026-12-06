@@ -242,6 +242,9 @@ check_tools() {
     need gzip
     need zip
     need sha256sum "coreutils"
+    # Where the kernel and the ramdisk landed on p3 (boot_files_placed).
+    need debugfs "e2fsprogs"
+    need dumpe2fs "e2fsprogs"
     if [ "${do_release}" -eq 1 ]; then
       need unzip
     fi
@@ -966,6 +969,22 @@ make_grub_disk() {
   grub_fingerprint >"${WORK}/grub.fingerprint"
 }
 
+# The kernel and the ramdisk GRUB loads, each in one piece within the first
+# 256 MB of p3 (see stage_pack): checked, so a build never ships them
+# scattered again without saying so.
+boot_files_placed() {
+  local dev="$1" f ext n last limit
+  limit=$((256 * 1024 * 1024 / $(sudo dumpe2fs -h "${dev}" 2>/dev/null | awk -F: '/^Block size/ { gsub(/ /, "", $2); print $2 }')))
+  for f in bzImage-apex initrd-apex; do
+    ext="$(sudo debugfs -R "ex /${f}" "${dev}" 2>/dev/null | awk 'NR > 1 && $0 ~ / - / { print }')"
+    n="$(printf '%s\n' "${ext}" | grep -c .)"
+    last="$(printf '%s\n' "${ext}" | awk '{ for (i = 1; i < NF; i++) if ($i == "-") e = $(i + 1) } END { print e + 0 }')"
+    [ "${n}" -eq 1 ] && [ "${last}" -lt "${limit}" ] ||
+      die "p3/${f} is in ${n} piece(s) up to block ${last}, not in one piece within the first 256 MB."
+    info "placed p3/${f}  up to block ${last} of p3"
+  done
+}
+
 stage_pack() {
   stage "pack"
 
@@ -1019,9 +1038,26 @@ stage_pack() {
     avail="$(df -m --output=avail "${MNT}/${p}" | tail -1 | tr -d ' ')"
     [ "${need}" -lt "${avail}" ] || die "${p} has ${avail} MB free and needs ${need} MB."
     info "writing ${p}        ${need} MB into ${avail} MB"
-    sudo cp -rf "${STAGE}/${p}/"* "${MNT}/${p}"
+    if [ "${p}" = "p3" ]; then
+      # The kernel and the ramdisk first, each in one piece at the start of
+      # the empty partition, then the rest. Where they landed was up to the
+      # filesystem: from 4.2.14 the ramdisk sat in one run from sector
+      # 0xca800, and one ASUS AMD board's firmware failed reading 0xcc680 of
+      # it ("failure reading sector 0xcc680 from hd0") on every USB stick,
+      # where 4.2.13's, elsewhere on the disk, had booted (2026-12-07).
+      sudo cp -f "${STAGE}/p3/bzImage-apex" "${STAGE}/p3/initrd-apex" "${MNT}/p3/"
+      sudo sync
+      local f
+      for f in "${STAGE}/p3/"*; do
+        case "${f##*/}" in bzImage-apex | initrd-apex) continue ;; esac
+        sudo cp -rf "${f}" "${MNT}/p3/"
+      done
+    else
+      sudo cp -rf "${STAGE}/${p}/"* "${MNT}/${p}"
+    fi
   done
   sudo sync
+  boot_files_placed "${LOOPX}p3"
 
   # Every staged file is on the image, and what the loader cannot boot
   # without is among them.

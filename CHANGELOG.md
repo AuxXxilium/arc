@@ -28,6 +28,9 @@ What each Arc release brings, the newest first. Arx releases have their own list
 - Kernel 5.10, from the custom kernels: more USB network adapters (Realtek adapters from D-Link, Trendnet and Dell; more CDC Ethernet, RNDIS, SR9700 and LAN78xx adapters), the Intel 82599 LS network card, the ATTO ExpressSAS H12xx GT, Google's Coral (gasket/apex) instead of the old staging driver, newer PCI IDs for sky2, mvsas, arcmsr and mlx5, and the SMBus, LPSS and power controllers of newer Intel chipsets (Alder Lake to Panther Lake).
 - Kernel 5.10, sensors: the fans of UGREEN and Minisforum boxes with the ITE IT5571 controller, NCT6686D/NCT6687D chips (MSI, ASRock and AMD boards), the Fintek F71858AD, F81966 and F81968, and the TI TMP461.
 
+**Loader image**
+- The loader's kernel and ramdisk are now always at the same place near the start of the loader disk, each in one piece. Before, where they landed changed from build to build, and since 4.2.14 some mainboards (an ASUS TUF Gaming with an AMD processor) stopped at "failure reading sector 0xcc680 from hd0" instead of starting the loader, with any USB stick.
+
 **Arc Control 5.0.53** (Package Center)
 - Driver Check says when a device has no driver because its module is blacklisted, on the loader's kernel command line (modprobe.blacklist) or in DSM's modprobe.d, instead of "did not load: look in the System Log".
 - Signing in to Arc Control is checked more strictly: a directory (domain/LDAP) account is never taken for a local account of the same name, and the sign-in data no longer passes through the command line of the helper that runs tasks as root.
