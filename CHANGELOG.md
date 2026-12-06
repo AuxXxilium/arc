@@ -23,6 +23,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 **Modules**
 - The power button now also works on Intel laptops, mini PCs and tablets with Synology's own kernels: Intel's button devices on the platforms with kernel 5.10, and the chipset's GPIO on every platform whose kernel has GPIO support (all except the broadwell family).
+- exFAT: DSM's own exFAT driver is used again on every platform. Since 26.11.28 the modules replaced it with one without Synology's additions, and on the platforms with kernel 4.4 exFAT disks could not be mounted at all.
+- VMware (vmxnet3), kernel 5.10: the driver's fixes up to Linux 5.10.275. On every platform the receive ring for large packets is bigger (1024): on ESXi with LRO on, "Receive dropped" counted real losses under heavy incoming traffic; in tests it is now 0.
+- Kernel 5.10, from the custom kernels: more USB network adapters (Realtek adapters from D-Link, Trendnet and Dell; more CDC Ethernet, RNDIS, SR9700 and LAN78xx adapters), the Intel 82599 LS network card, the ATTO ExpressSAS H12xx GT, Google's Coral (gasket/apex) instead of the old staging driver, newer PCI IDs for sky2, mvsas, arcmsr and mlx5, and the SMBus, LPSS and power controllers of newer Intel chipsets (Alder Lake to Panther Lake).
+- Kernel 5.10, sensors: the fans of UGREEN and Minisforum boxes with the ITE IT5571 controller, NCT6686D/NCT6687D chips (MSI, ASRock and AMD boards), the Fintek F71858AD, F81966 and F81968, and the TI TMP461.
 
 ## 4.2.21
 
