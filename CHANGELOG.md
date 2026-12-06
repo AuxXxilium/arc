@@ -12,6 +12,9 @@ What each Arc release brings, the newest first. Arx releases have their own list
   - epyc7002 on DSM 7.2: disk controller drivers loaded as modules can use Synology's SATA hooks, as on DSM 7.3 and 7.4.
   - r1000nk and v1000nk on DSM 7.3: Emulex network cards (be2net) hide their virtual functions, as Synology's own kernel does.
 
+**Addons**
+- Wake-on-LAN (misc): the loader now turns on wake by magic packet only when a network card offers it and has it off. Before, it set it again on every boot, and Intel I210 cards with the vendor igb driver rewrote their settings memory (NVM) each time.
+
 ## 4.2.21
 
 *2026-12-05*
