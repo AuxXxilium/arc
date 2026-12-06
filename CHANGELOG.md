@@ -11,10 +11,14 @@ What each Arc release brings, the newest first. Arx releases have their own list
   - r1000nk and v1000nk now match epyc7002 of the same DSM version: they get Synology's SSD cache module (flashcache), the security fixes for the screen console, user namespaces, file change notifications (fanotify), multicast routing and transparent huge pages. Their AMD graphics drivers stay as before.
   - epyc7002 on DSM 7.2: disk controller drivers loaded as modules can use Synology's SATA hooks, as on DSM 7.3 and 7.4.
   - r1000nk and v1000nk on DSM 7.3: Emulex network cards (be2net) hide their virtual functions, as Synology's own kernel does.
+  - All platforms: the power button now works on Intel laptops, mini PCs and tablets that report it through the chipset (Modern Standby), through Intel's button devices or through a tablet's button array, and shuts DSM down. On Intel 12th generation and newer only the button devices work: this kernel has no driver for their chipset's GPIO.
 
 **Addons**
 - Wake-on-LAN (misc): the loader now turns on wake by magic packet only when a network card offers it and has it off. Before, it set it again on every boot, and Intel I210 cards with the vendor igb driver rewrote their settings memory (NVM) each time.
 - CPU frequency scaling (cpufreqscaling): the addon now sets the governor, keeps it for the first two minutes after boot (when DSM switches it on its own) and then stops. Before, it checked every 30 seconds for as long as DSM ran, and on a computer without a frequency driver for its CPU it wrote to the log each time.
+
+**Modules**
+- The power button now also works on Intel laptops, mini PCs and tablets with Synology's own kernels: Intel's button devices on every platform, and the chipset's GPIO on every platform whose kernel has GPIO support (all except the broadwell family).
 
 ## 4.2.21
 
