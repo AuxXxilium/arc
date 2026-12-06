@@ -30,6 +30,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 **Loader image**
 - The loader's kernel and ramdisk are now always at the same place near the start of the loader disk, each in one piece. Before, where they landed changed from build to build, and since 4.2.14 some mainboards (an ASUS TUF Gaming with an AMD processor) stopped at "failure reading sector 0xcc680 from hd0" instead of starting the loader, with any USB stick.
+- **Write the loader image to your USB stick or loader disk again** (reflash) with this release, rather than updating through the loader. An update copies the new files onto the existing loader disk, where they land wherever there is room, so only a freshly written image puts the kernel and ramdisk in their fixed place. A reflash replaces everything on the loader disk, including the loader's configuration: choose the model and build the loader again afterwards. DSM and your data disks are not touched.
 
 **Arc Control 5.0.53** (Package Center)
 - Driver Check says when a device has no driver because its module is blacklisted, on the loader's kernel command line (modprobe.blacklist) or in DSM's modprobe.d, instead of "did not load: look in the System Log".
