@@ -14,6 +14,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 **Addons**
 - Wake-on-LAN (misc): the loader now turns on wake by magic packet only when a network card offers it and has it off. Before, it set it again on every boot, and Intel I210 cards with the vendor igb driver rewrote their settings memory (NVM) each time.
+- CPU frequency scaling (cpufreqscaling): on a computer whose kernel has no frequency driver for its CPU, the addon now stops after the first minute. Before, it tried again and wrote to the log every 30 seconds for as long as DSM ran.
 
 ## 4.2.21
 
