@@ -5,7 +5,8 @@ What each Arc release brings, the newest first. Arx releases have their own list
 ## Next
 
 **Custom kernels**
-- All platforms: the kernel log no longer fills with "BUG: sleeping function called from invalid context" from IPv6 (igmp6_send). With IPv6 on, for example Docker with IPv6 or AdGuard Home, the kernel sends multicast reports from a timer, and since custom kernel `26.11.28` it asked for memory there in a way that may wait. Under memory pressure that could also stall the system. Thanks to the user who found and reported it.
+- Custom kernel `26.12.07`:
+  - All platforms: the kernel log no longer fills with "BUG: sleeping function called from invalid context" from IPv6 (igmp6_send). With IPv6 on, for example Docker with IPv6 or AdGuard Home, the kernel sends multicast reports from a timer, and since custom kernel `26.11.28` it asked for memory there in a way that may wait. Under memory pressure that could also stall the system. Thanks to the user who found and reported it.
 
 ## 4.2.22
 
