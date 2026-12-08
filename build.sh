@@ -1045,9 +1045,15 @@ stage_pack() {
       # 0xca800, and one ASUS AMD board's firmware failed reading 0xcc680 of
       # it ("failure reading sector 0xcc680 from hd0") on every USB stick,
       # where 4.2.13's, elsewhere on the disk, had booted (2026-12-07).
-      sudo cp -f "${STAGE}/p3/bzImage-apex" "${STAGE}/p3/initrd-apex" "${MNT}/p3/"
-      sudo sync
+      # One after the other, each reserved whole (fallocate) before it is
+      # written in place: copied together, delayed allocation handed the
+      # two files alternate 2048-block runs, two pieces each.
       local f
+      for f in bzImage-apex initrd-apex; do
+        sudo fallocate -l "$(stat -c %s "${STAGE}/p3/${f}")" "${MNT}/p3/${f}"
+        sudo dd if="${STAGE}/p3/${f}" of="${MNT}/p3/${f}" bs=1M conv=notrunc,fsync status=none
+      done
+      sudo sync
       for f in "${STAGE}/p3/"*; do
         case "${f##*/}" in bzImage-apex | initrd-apex) continue ;; esac
         sudo cp -rf "${f}" "${MNT}/p3/"
