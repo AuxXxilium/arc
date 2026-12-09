@@ -4,6 +4,9 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+**Addons**
+- misc: the imnks package source is gone. It closed on 2026-10-31, so Package Center could no longer reach it; the addon no longer adds it and takes it out of your package sources where it is still listed. Sources you added yourself stay.
+
 ## 4.2.24
 
 *2026-12-09*
