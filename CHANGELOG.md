@@ -6,6 +6,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 **Addons**
 - misc: the imnks package source is gone. It closed on 2026-10-31, so Package Center could no longer reach it; the addon no longer adds it and takes it out of your package sources where it is still listed. Sources you added yourself stay.
+- ledcontrol: the LEDs of more UGREEN models work. The addon now talks to the LED controllers the way UGREEN's own drivers do, so the models whose controller takes the other command format (DXP2800 V1.2, DXP6800, DXP6800S, DXP4800 GT, iDX6011, iDX6012, iDX6011 Pro) get their LEDs, as do the DXP2800 GT, the DH2600 and the power LED of the DXP480T Plus. On the iDX6011 Pro the second network LED shows the network too. Yellow is now UGREEN's orange. Not tried on a UGREEN box yet: tell us how it looks on yours.
 
 ## 4.2.24
 
