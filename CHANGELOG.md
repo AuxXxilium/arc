@@ -4,6 +4,9 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+**Addons**
+- Addons `26.12.09`, misc: package sources you add in Package Center stay after a reboot. The addon wrote its own list of sources at every boot and so removed the ones you added; it now only adds its three sources (xpenology, SynoCommunity, imnks) when they are missing. Thanks to the user who reported it.
+
 ## 4.2.23
 
 *2026-12-08*
