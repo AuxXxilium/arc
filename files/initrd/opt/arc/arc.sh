@@ -130,7 +130,7 @@ elif [ "${ARC_MODE}" = "config" ]; then
           write_menu_value "P" "Fan Control" "$( [ "${FANCONTROL}" = "true" ] && echo "enabled" || echo "disabled" )"
         fi
 
-        if is_in_array "${PLATFORM}" "${IGFXRL[@]}" && { [ -n "$(getIgpuId)" ] || [ -n "$(getAmdGpuId)" ]; }; then
+        if is_in_array "${PLATFORM}" "${IGFXRL[@]}" && { [ -n "$(getIntelGpuId)" ] || [ -n "$(getAmdGpuId)" ]; }; then
           IOMMUPT="$(readConfigKey "iommupt" "${USER_CONFIG_FILE}")"
           write_menu_value "v" "GPU Passthrough (IOMMU)" "$( [ "${IOMMUPT}" = "true" ] && echo "use in VM" || echo "use in DSM" )"
         fi

@@ -312,7 +312,7 @@ fi
 
 IOMMUPT="$(readConfigKey "iommupt" "${USER_CONFIG_FILE}")"
 if is_in_array "${PLATFORM}" "${IGFXRL[@]}" && [ ! "${IOMMUPT:-false}" = "true" ]; then
-  if [ -n "$(getIgpuId)" ]; then
+  if [ -n "$(getIntelGpuId)" ]; then
     CMDLINE['intel_iommu']="igfx_off"
   fi
   if [ -n "$(getAmdGpuId)" ]; then

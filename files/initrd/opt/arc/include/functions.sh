@@ -553,9 +553,10 @@ function getPciClass() {
 }
 
 ###############################################################################
-# get vendordevice id (8086xxxx) of the first intel display device
+# get vendordevice id (8086xxxx) of the first intel display device,
+# integrated or discrete (Arc): the iGPU is not told apart
 # checks all display subclasses, not only vga (0300)
-function getIgpuId() {
+function getIntelGpuId() {
   local ID=""
   for SLOT in $(getPciClass 03); do
     ID="$(getPciId "${SLOT}" | sed 's/://g')"

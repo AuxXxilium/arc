@@ -42,7 +42,7 @@ function arcModel() {
         [ "${DT}" = "true" ] && DTS="x" || DTS=""
         IGPU=""
         IGPUS=""
-        IGPUID="$(getIgpuId)"
+        IGPUID="$(getIntelGpuId)"
         if [ -n "${IGPUID}" ]; then grep -iq "${IGPUID}" "${ARC_PATH}/include/i915ids" && IGPU="all" || IGPU="igpuv5"; else IGPU=""; fi
         if [[ " ${IGPU1L[*]} " == *" ${A} "* ]] && [ "${IGPU}" = "all" ]; then
           IGPUS="+"
@@ -636,7 +636,7 @@ function init_default_addons() {
   else
     initConfigKey "addons.vmtools" "" "${USER_CONFIG_FILE}"
   fi
-  IGPUID="$(getIgpuId)"
+  IGPUID="$(getIntelGpuId)"
   if [ -n "${IGPUID}" ] && is_in_array "${PLATFORM}" "${IGPU1L[@]}" && grep -iq "${IGPUID}" "${ARC_PATH}/include/i915ids"; then
     initConfigKey "addons.i915" "" "${USER_CONFIG_FILE}"
   fi
