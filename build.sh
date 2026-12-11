@@ -990,7 +990,8 @@ boot_files_placed() {
 # arc-ui, the web interface: arx's server and page in Arc mode
 # (cmd/arc-ui), built from arx's source, static so the musl loader runs it.
 # ARX_SRC names a checkout to build instead of the clone in work/, which
-# follows ARX_REF (default master).
+# follows ARX_REF (default master) of arx-source, the private source repo
+# (arx itself only has the releases).
 build_arc_ui() {
   local src="${ARX_SRC:-${WORK}/arx}" ref="${ARX_REF:-master}" rev
   if [ -z "${ARX_SRC}" ]; then
@@ -999,7 +1000,7 @@ build_arc_ui() {
       git -C "${src}" reset -q --hard FETCH_HEAD
     else
       mkdir -p "${WORK}"
-      github_git clone -q -b "${ref}" "https://github.com/AuxXxilium/arx.git" "${src}" ||
+      github_git clone -q -b "${ref}" "https://github.com/AuxXxilium/arx-source.git" "${src}" ||
         die "could not clone arx ${ref}"
     fi
   fi
