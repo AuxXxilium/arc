@@ -2650,7 +2650,8 @@ function loaderPorts() {
       if [ ! "${HTTP:-7080}" = "${HTTPOLD}" ]; then
         if [ -x /usr/bin/arc-ui ]; then
           # Its loop starts it again on the new port.
-          pkill -x arc-ui >/dev/null 2>&1 || true
+          # killall: busybox's pkill -x finds nothing here.
+          killall arc-ui >/dev/null 2>&1 || true
         else
           /etc/init.d/S90lighttpd restart
         fi
