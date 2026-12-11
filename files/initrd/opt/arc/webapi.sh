@@ -284,7 +284,7 @@ function cmd_state() {
            pwm: $pwm, gpu_passthrough: $igfx, nics: $nics},
       platform: {dt: ($dt == "true"), kver: $kver},
       built: $built,
-      config: ($cfg | del(.sn) | del(.addons.setrootpw) | del(.arc.accesstoken) | . as $c |
+      config: ($cfg | del(.sn) | (if ((.addons // {}) | has("setrootpw")) then .addons.setrootpw = "" else . end) | del(.arc.accesstoken) | . as $c |
         .eth = ([$nics[] as $n | {key: $n, value: ($c[$n] // "")}] | from_entries)),
       serial_set: (($cfg.sn // "") | length == 13)
     }'
@@ -871,7 +871,7 @@ function cmd_update() {
     echo "@@restart ${1}"
     exit 0
   }
-  echo "@@step Looking up the release"
+  [ "${TAG}" = "zip" ] && echo "@@step Installing the update" || echo "@@step Looking up the release"
   updateLoader "${BETA}" "${TAG}" 2>&1
   echo "@@error The update did not finish."
   return 1
