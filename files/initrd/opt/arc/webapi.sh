@@ -26,6 +26,19 @@
 #   webapi.sh set <key> <value>       one of the menu's simple options
 #   webapi.sh build                   arcSettings + makearc, unattended
 #   webapi.sh boot [dsm|junior|config|recovery]
+#   webapi.sh keymaps                 keymapMenu's layouts and keymaps
+#   webapi.sh setentry <cmdline|synoinfo> <name> <value>
+#   webapi.sh delentry <cmdline|synoinfo> <name>...
+#   webapi.sh netstatic               the static addresses, by MAC
+#   webapi.sh setstatic <mac> <static|dhcp> [addr mask gw dns] [now]
+#   webapi.sh notify | setnotify <wh> <url> <dc> | notifytest <kind> [url] | token
+#   webapi.sh loaderpw                loaderPassword, the password on stdin
+#   webapi.sh addonparams | setaddonparam <name> <value>
+#   webapi.sh updatecheck [beta] | update [tag|zip] [beta] | upgrade [tag|zip]
+#   webapi.sh deps | depsupdate <repo>...
+#   webapi.sh clonetargets | clone <disk>
+#   webapi.sh bootfile | hwinfo       what arc-ui's boot-file upload and
+#                                     hardware check need to know
 #
 # build prints its progress as lines; "@@stage <name>" starts a stage,
 # "@@done" ends a build that worked and "@@error <text>" one that did not.
@@ -246,20 +259,32 @@ function cmd_state() {
   [ "${BUILDDONE}" = "true" ] && [ -f "${MOD_ZIMAGE_FILE}" ] && [ -f "${MOD_RDGZ_FILE}" ] && BUILT="true"
   local NICS
   NICS="$(find /sys/class/net/ -mindepth 1 -maxdepth 1 -name 'eth*' -exec basename {} \; | sort -V | jq -R . | jq -cs .)"
+  # boot.sh's check: DSM replaced its kernel or ramdisk on p2 (an update
+  # it installed itself) since the loader was built.
+  local CHANGED="false" ZH RH
+  if [ "${BUILT}" = "true" ] && [ -f "${ORI_ZIMAGE_FILE}" ] && [ -f "${ORI_RDGZ_FILE}" ]; then
+    ZH="$(readConfigKey "zimage-hash" "${USER_CONFIG_FILE}")"
+    RH="$(readConfigKey "ramdisk-hash" "${USER_CONFIG_FILE}")"
+    if [ -n "${ZH}${RH}" ] && { [ "$(sha256sum "${ORI_ZIMAGE_FILE}" | awk '{print $1}')" != "${ZH}" ] ||
+      [ "$(sha256sum "${ORI_RDGZ_FILE}" | awk '{print $1}')" != "${RH}" ]; }; then
+      CHANGED="true"
+    fi
+  fi
   jq -cn \
     --argjson cfg "$(yq -o=json '.' "${USER_CONFIG_FILE}")" \
     --arg version "${ARC_VERSION}" --arg build "${ARC_BUILD}" \
     --arg mev "${MEV}" --arg bus "${BUS}" --argjson threads "${CPUCHT:-0}" \
     --argjson aes "${AESSYS}" --argjson cpufreq "${CPUFREQ}" --argjson pwm "${PWM}" \
     --argjson igfx "${IGFX}" --argjson built "${BUILT}" --arg dt "${DT}" --arg kver "${KVER}" \
-    --argjson nics "${NICS}" '
+    --argjson nics "${NICS}" --argjson changed "${CHANGED}" '
     {
+      dsm_changed: $changed,
       arc: {version: $version, build: $build},
       hw: {machine: $mev, bus: $bus, threads: $threads, aes: $aes, cpufreq: $cpufreq,
            pwm: $pwm, gpu_passthrough: $igfx, nics: $nics},
       platform: {dt: ($dt == "true"), kver: $kver},
       built: $built,
-      config: ($cfg | del(.sn) | del(.addons.setrootpw) | . as $c |
+      config: ($cfg | del(.sn) | del(.addons.setrootpw) | del(.arc.accesstoken) | . as $c |
         .eth = ([$nics[] as $n | {key: $n, value: ($c[$n] // "")}] | from_entries)),
       serial_set: (($cfg.sn // "") | length == 13)
     }'
@@ -539,19 +564,457 @@ function cmd_setaddons() {
   ok
 }
 
-# set: the menu's own switches and values. Only these keys.
+# set: the menu's own switches and values. Only these keys, each with the
+# values its menu offers, and each with what its menu does afterwards: a
+# full resetBuild where the menu drops the built files, resetBuildstatus
+# where it asks for a build, nothing where boot.sh reads the key at every
+# start.
 function cmd_set() {
-  local K="${1}" V="${2}"
+  local K="${1}" V="${2}" RESET="status"
   case "${K}" in
-    governor | fancontrol | nogpumodules | iommupt | sortnetif | emmcboot | odp | hddsort | \
-      usbmount | kernelload | kernelpanic | bootwait | bootipwait | arc.offline | arc.backup | \
-      arc.discordnotify | arc.consoleblank | rd-compressed | satadom | modulesunload | layout | keymap)
+    fancontrol | nogpumodules | iommupt | emmcboot | odp | hddsort | usbmount | rd-compressed | \
+      modulesunload | arc.offline | arc.backup | directboot | arc.msifix)
+      [ "${V}" = "true" ] || [ "${V}" = "false" ] || fail "${K} is true or false"
       ;;
+    governor) [[ "${V}" =~ ^(schedutil|conservative|ondemand|performance|powersave|userspace)$ ]] || fail "no governor ${V}" ;;
+    sortnetif) [[ "${V}" =~ ^([0-9a-f]{12}(,[0-9a-f]{12})*)?$ ]] || fail "sortnetif is a list of MACs" ;;
+    kernelload) [[ "${V}" =~ ^(kexec|power)$ ]] || fail "kernelload is kexec or power" ;;
+    kernelpanic) [[ "${V}" =~ ^(-1|0|5)$ ]] || fail "kernelpanic is -1, 0 or 5" ;;
+    bootwait | bootipwait | arc.consoleblank) [[ "${V}" =~ ^[0-9]{1,4}$ ]] || fail "${K} is a number of seconds" ;;
+    satadom) [[ "${V}" =~ ^[012]$ ]] || fail "satadom is 0, 1 or 2" ;;
+    lkm) [[ "${V}" =~ ^(prod|dev)$ ]] || fail "lkm is prod or dev" ;;
+    layout | keymap) [[ "${V}" =~ ^[A-Za-z0-9_.-]+$ ]] || fail "no ${K} ${V}" ;;
     *) fail "${K} cannot be set here" ;;
   esac
+  case "${K}" in
+    usbmount | rd-compressed | odp | emmcboot) RESET="build" ;;
+    sortnetif | kernelload | bootwait | bootipwait | arc.offline | arc.backup | arc.consoleblank | \
+      directboot | satadom | layout | keymap) RESET="" ;;
+  esac
+  if [ "${K}" = "keymap" ]; then
+    local LAYOUT
+    LAYOUT="$(readConfigKey "layout" "${USER_CONFIG_FILE}")"
+    [ -f "/usr/share/keymaps/i386/${LAYOUT:-qwerty}/${V}.map.gz" ] || fail "no keymap ${V} in ${LAYOUT:-qwerty}"
+  fi
   writeConfigKey "${K}" "${V}" "${USER_CONFIG_FILE}"
+  case "${K}" in
+    emmcboot)
+      if [ "${V}" = "true" ]; then
+        writeConfigKey "synoinfo.disk_swap" "no" "${USER_CONFIG_FILE}"
+        writeConfigKey "synoinfo.supportraid" "no" "${USER_CONFIG_FILE}"
+        writeConfigKey "synoinfo.support_emmc_boot" "yes" "${USER_CONFIG_FILE}"
+        writeConfigKey "synoinfo.support_install_only_dev" "yes" "${USER_CONFIG_FILE}"
+      else
+        deleteConfigKey "synoinfo.disk_swap" "${USER_CONFIG_FILE}"
+        deleteConfigKey "synoinfo.supportraid" "${USER_CONFIG_FILE}"
+        deleteConfigKey "synoinfo.support_emmc_boot" "${USER_CONFIG_FILE}"
+        deleteConfigKey "synoinfo.support_install_only_dev" "${USER_CONFIG_FILE}"
+      fi
+      ;;
+    directboot) grub-editenv "${USER_GRUBENVFILE}" create ;;
+    keymap) loadkeys "/usr/share/keymaps/i386/$(readConfigKey "layout" "${USER_CONFIG_FILE}")/${V}.map.gz" >/dev/null 2>&1 ;;
+  esac
+  case "${RESET}" in
+    build) resetBuild ;;
+    status) resetBuildstatus ;;
+  esac
+  ok
+}
+
+###############################################################################
+# keymaps: keymapMenu's two lists, the layouts and each one's keymaps.
+function cmd_keymaps() {
+  local L OUT="{}"
+  for L in azerty bepo carpalx colemak dvorak fgGIod neo olpc qwerty qwertz; do
+    OUT="$(jq -c --arg l "${L}" --argjson k "$(find "/usr/share/keymaps/i386/${L}" -maxdepth 1 -name '*.map.gz' 2>/dev/null |
+      sed 's|.*/||; s|\.map\.gz$||' | sort | jq -R . | jq -cs .)" '. + {($l): $k}' <<<"${OUT}")"
+  done
+  echo "${OUT}"
+}
+
+###############################################################################
+# cmdline and synoinfo: cmdlineMenu's and synoinfoMenu's entries, set or
+# deleted one at a time. Both are kept in user-config.yml as maps.
+function cmd_setentry() {
+  local MAP="${1}" NAME="${2}" VALUE="${3}"
+  case "${MAP}" in cmdline | synoinfo) ;; *) fail "no map ${MAP}" ;; esac
+  NAME="${NAME%=}"
+  VALUE="${VALUE#=}"
+  [[ "${NAME}" =~ ^[A-Za-z0-9_.:-]+$ ]] || fail "${NAME:-an empty name} is not a parameter name"
+  [[ "${VALUE}" == *$'\n'* || "${VALUE}" == *'"'* ]] && fail "the value cannot have a quote or a line break"
+  writeConfigKey "${MAP}.\"${NAME}\"" "${VALUE}" "${USER_CONFIG_FILE}"
   resetBuildstatus
   ok
+}
+
+function cmd_delentry() {
+  local MAP="${1}" NAME
+  case "${MAP}" in cmdline | synoinfo) ;; *) fail "no map ${MAP}" ;; esac
+  shift
+  for NAME in "$@"; do
+    [[ "${NAME}" =~ ^[A-Za-z0-9_.:-]+$ ]] || fail "${NAME} is not a parameter name"
+    deleteConfigKey "${MAP}.\"${NAME}\"" "${USER_CONFIG_FILE}"
+  done
+  resetBuildstatus
+  ok
+}
+
+###############################################################################
+# netstatic / setstatic: staticIPMenu and staticIPNic. The addresses as
+# configured, by MAC; arc-ui reads the live ones itself.
+function cmd_netstatic() {
+  local OUT="{}" MAC IPR IP MASK GW DNS
+  while IFS=': ' read -r MAC IPR; do
+    [ -z "${MAC}" ] && continue
+    IFS='/' read -r IP MASK GW DNS <<<"${IPR}"
+    OUT="$(jq -c --arg m "${MAC}" --arg a "${IP}" --arg n "${MASK}" --arg g "${GW}" --arg d "${DNS}" \
+      '. + {($m): ({address: $a, netmask: $n} + (if $g != "" then {gateway: $g} else {} end) +
+                   (if $d != "" then {dns: $d} else {} end))}' <<<"${OUT}")"
+  done <<<"$(readConfigMap "network" "${USER_CONFIG_FILE}")"
+  jq -cn --argjson s "${OUT}" --arg sort "$(readConfigKey "sortnetif" "${USER_CONFIG_FILE}")" \
+    '{static: $s, sortnetif: $sort}'
+}
+
+# setstatic <mac> <static|dhcp> [address netmask gateway dns] [now]
+function cmd_setstatic() {
+  local MAC="${1}" MODE="${2}" VALUE="" N NOW="${7}"
+  [[ "${MAC}" =~ ^[0-9a-f]{12}$ ]] || fail "${MAC} is not a MAC address"
+  if [ "${MODE}" = "static" ]; then
+    VALUE="$(_static_value "${3}" "${4}" "${5}" "${6}")" || fail "${VALUE}"
+    writeConfigKey "network.${MAC}" "${VALUE}" "${USER_CONFIG_FILE}"
+  elif [ "${MODE}" = "dhcp" ]; then
+    deleteConfigKey "network.${MAC}" "${USER_CONFIG_FILE}"
+  else
+    fail "the mode is static or dhcp"
+  fi
+  if [ "${NOW}" = "now" ]; then
+    for N in $(find /sys/class/net/ -mindepth 1 -maxdepth 1 -name 'eth*' -exec basename {} \; 2>/dev/null); do
+      [ "$(_netif_mac "${N}")" = "${MAC}" ] && break
+      N=""
+    done
+    [ -z "${N}" ] && fail "saved for the next start, but this machine has no NIC with that MAC to apply it to now"
+    _static_dhcpcd >/dev/null
+    # After the answer: the browser may be on the address about to go.
+    (sleep 1; _dhcpcd_reload "${N}") >/dev/null 2>&1 </dev/null &
+  fi
+  cmd_netstatic
+}
+
+###############################################################################
+# Notifications and the access token: onlineMenu's, notificationMenu's.
+function notifyview() {
+  jq -cn --arg wh "$(readConfigKey "arc.webhooknotify" "${USER_CONFIG_FILE}")" \
+    --arg url "$(readConfigKey "arc.webhookurl" "${USER_CONFIG_FILE}")" \
+    --arg dc "$(readConfigKey "arc.discordnotify" "${USER_CONFIG_FILE}")" \
+    --arg uid "$(readConfigKey "arc.userid" "${USER_CONFIG_FILE}")" \
+    --arg tok "$(genAccessToken 2>/dev/null)" \
+    --arg backup "$(readConfigKey "arc.backup" "${USER_CONFIG_FILE}")" '
+    {webhook: ($wh == "true"), webhook_url: $url, discord: ($dc == "true"),
+     access_token: $tok, user_id: $uid, register_url: "https://arc.auxxxilium.tech",
+     backup: ($backup == "true")}'
+}
+
+function cmd_notify() { notifyview; }
+
+# setnotify <webhook true|false> <url> <discord true|false>
+function cmd_setnotify() {
+  local WH="${1}" URL="${2}" DC="${3}"
+  if [ "${WH}" = "true" ]; then
+    [[ "${URL}" =~ ^https?://[^[:space:]\"]+$ ]] || fail "the webhook URL must be an http or https address"
+  else
+    URL=""
+  fi
+  if [ "${DC}" = "true" ] && [ -z "$(readConfigKey "arc.userid" "${USER_CONFIG_FILE}")" ]; then
+    fail "register the access token first"
+  fi
+  writeConfigKey "arc.webhooknotify" "${WH}" "${USER_CONFIG_FILE}"
+  writeConfigKey "arc.webhookurl" "${URL}" "${USER_CONFIG_FILE}"
+  writeConfigKey "arc.discordnotify" "${DC}" "${USER_CONFIG_FILE}"
+  notifyview
+}
+
+# notifytest webhook <url> | notifytest discord
+function cmd_notifytest() {
+  case "${1}" in
+    webhook)
+      [[ "${2}" =~ ^https?://[^[:space:]\"]+$ ]] || fail "the webhook URL must be an http or https address"
+      sendWebhook "${2}" || fail "the webhook did not answer"
+      ;;
+    discord)
+      local UID_
+      UID_="$(readConfigKey "arc.userid" "${USER_CONFIG_FILE}")"
+      [ -z "${UID_}" ] && fail "register the access token first"
+      sendDiscord "${UID_}" || fail "Discord could not be reached"
+      ;;
+    *) fail "kind must be webhook or discord" ;;
+  esac
+  ok
+}
+
+# token: checkAccessToken, which registerAccessToken repeats until the
+# user has registered it; here the page asks again.
+function cmd_token() {
+  local WAS
+  WAS="$(readConfigKey "arc.userid" "${USER_CONFIG_FILE}")"
+  checkAccessToken
+  if [ -z "$(readConfigKey "arc.userid" "${USER_CONFIG_FILE}")" ]; then
+    writeConfigKey "arc.discordnotify" "false" "${USER_CONFIG_FILE}"
+  elif [ -z "${WAS}" ]; then
+    resetBuildstatus
+  fi
+  notifyview
+}
+
+###############################################################################
+# loaderpw: loaderPassword without its dialogs. The password comes on
+# stdin, never as an argument.
+function cmd_loaderpw() {
+  local PW
+  IFS= read -r PW || true
+  [[ "${PW}" == *$'\r'* ]] && fail "the password cannot have a line break"
+  loaderPassword "root" "${PW}" "false" >/dev/null 2>&1 || fail "the password could not be saved"
+  PW=""
+  ok
+}
+
+###############################################################################
+# addonparams / setaddonparam: the addons.<name> values the build hands to
+# their addons (setrootpw's is a SHA-512 crypt hash, made by arc-ui).
+function cmd_addonparams() {
+  jq -cn --argjson a "$(yq -o=json '.addons // {}' "${USER_CONFIG_FILE}")" '
+    {values: ($a | del(.setrootpw) | with_entries(select(.value != null and .value != "")) |
+              map_values(tostring)),
+     rootpw: (($a.setrootpw // "") != "")}'
+}
+
+function cmd_setaddonparam() {
+  local NAME="${1}" VALUE="${2}"
+  [[ "${NAME}" =~ ^(setrootpw|i915|ups|beep)$ ]] || fail "${NAME} takes no value"
+  if readConfigMap "addons" "${USER_CONFIG_FILE}" | grep -q "^${NAME}:"; then
+    writeConfigKey "addons.\"${NAME}\"" "${VALUE}" "${USER_CONFIG_FILE}"
+    resetBuildstatus
+  elif [ -n "${VALUE}" ]; then
+    fail "${NAME} is not selected"
+  fi
+  cmd_addonparams
+}
+
+###############################################################################
+# Update: updateMenu's Update Loader and Update Dependencies, unattended.
+# They print "@@step <what>", "@@progress <done> <total>", "@@restart
+# <boot entry>" and "@@error <why>" between their lines; arc-ui follows them.
+
+# The download with a progress arc-ui can read instead of a dialog gauge.
+# FILE_SIZE is the caller's (updateLoader's, updateAddons'...), as bash
+# scopes it.
+function downloadWithGauge() {
+  local DOWNLOAD_URL="${1}" OUTPUT_PATH="${2}" PID SIZE
+  rm -f "${OUTPUT_PATH}" "${OUTPUT_PATH}.part"
+  echo "@@step ${3:-Downloading}"
+  curl -fsL --proto '=https' --proto-redir '=https' --retry 3 --retry-delay 2 --retry-all-errors \
+    "${DOWNLOAD_URL}" -o "${OUTPUT_PATH}.part" &
+  PID=$!
+  while kill -0 "${PID}" 2>/dev/null; do
+    SIZE="$(stat -c%s "${OUTPUT_PATH}.part" 2>/dev/null || echo 0)"
+    echo "@@progress ${SIZE} ${FILE_SIZE:-0}"
+    sleep 1
+  done
+  wait "${PID}" || { rm -f "${OUTPUT_PATH}.part"; return 1; }
+  [ -s "${OUTPUT_PATH}.part" ] || { rm -f "${OUTPUT_PATH}.part"; return 1; }
+  echo "@@progress $(stat -c%s "${OUTPUT_PATH}.part") ${FILE_SIZE:-0}"
+  mv -f "${OUTPUT_PATH}.part" "${OUTPUT_PATH}"
+}
+
+function latesttag() {
+  curl -m 10 -sL "${1}" | jq -r 'if type=="array" then .[].tag_name // empty else empty end' 2>/dev/null |
+    grep -v "dev" | sort -rV | sed -n 1p | sed 's/^[v|V]//g'
+}
+
+# updatecheck [beta]: the newest release and whether it is newer.
+function cmd_updatecheck() {
+  local URL="${API_URL}" TAG CUR SIZE=0
+  [ "${1}" = "beta" ] && URL="${BETA_API_URL}"
+  TAG="$(latesttag "${URL}")"
+  [ -z "${TAG}" ] && fail "the releases could not be read from GitHub"
+  CUR="${ARC_VERSION#v}"
+  SIZE="$(githubAssetSizeRetry "${URL}" "${TAG}" "update-${TAG}.zip" 2>/dev/null || echo 0)"
+  local NEWER
+  NEWER="$(printf '%s\n%s\n' "${CUR}" "${TAG}" | sort -V | tail -1)"
+  jq -cn --arg cur "${CUR}" --arg tag "${TAG}" --argjson size "${SIZE:-0}" \
+    --argjson avail "$([ "${TAG}" != "${CUR}" ] && [ "${NEWER}" = "${TAG}" ] && echo true || echo false)" \
+    --argjson ahead "$([ "${TAG}" != "${CUR}" ] && [ "${NEWER}" = "${CUR}" ] && echo true || echo false)" \
+    '{current: $cur, latest: $tag, available: $avail, ahead: $ahead, size: $size}'
+}
+
+# update [tag|zip] [beta]: updateLoader. Its reboot is arc-ui's to ask
+# for: rebootTo only picks the boot entry and says which.
+function cmd_update() {
+  local TAG="${1}" BETA="false"
+  [ "${2}" = "beta" ] && BETA="true"
+  readcfg
+  [ "${TAG}" = "zip" ] && [ ! -f "${TMP_PATH}/update.zip" ] && { echo "@@error The update file is missing."; return 1; }
+  [ -z "${TAG}" ] && TAG="$(latesttag "$([ "${BETA}" = "true" ] && echo "${BETA_API_URL}" || echo "${API_URL}")")"
+  [ -z "${TAG}" ] && { echo "@@error The releases could not be read from GitHub."; return 1; }
+  function rebootTo() {
+    local NEW
+    NEW="$(head -1 "${PART1_PATH}/ARC-VERSION" 2>/dev/null | tr -d '[:space:]' | sed 's/^[v|V]//g')"
+    if [ "${EXTRACT_RET:-0}" -ne 0 ] || { [ "${TAG}" != "zip" ] && [ "${NEW}" != "${TAG}" ]; }; then
+      echo "@@error The update could not be installed; the loader starts in its config mode."
+      [ ! -f "${USER_GRUBENVFILE}" ] && grub-editenv "${USER_GRUBENVFILE}" create
+      grub-editenv "${USER_GRUBENVFILE}" set next_entry="config"
+      exit 1
+    fi
+    [ "${1}" = "automated" ] && echo "arc-${MODEL}-${PRODUCTVER}-${ARC_VERSION}" >"${PART1_PATH}/automated"
+    [ ! -f "${USER_GRUBENVFILE}" ] && grub-editenv "${USER_GRUBENVFILE}" create
+    grub-editenv "${USER_GRUBENVFILE}" set next_entry="${1}"
+    echo "@@tag ${NEW:-${TAG}}"
+    echo "@@restart ${1}"
+    exit 0
+  }
+  echo "@@step Looking up the release"
+  updateLoader "${BETA}" "${TAG}" 2>&1
+  echo "@@error The update did not finish."
+  return 1
+}
+
+# upgrade [tag|zip]: upgradeLoader, which writes the image over the loader
+# disk and restarts.
+function cmd_upgrade() {
+  local TAG="${1}"
+  [ "${TAG}" = "zip" ] && [ ! -f "${TMP_PATH}/arc.img.zip" ] && { echo "@@error The image file is missing."; return 1; }
+  [ -f "/usr/arc/.mountloader" ] && . "/usr/arc/.mountloader"
+  mkdir -p "${TMP_PATH}/arcui-bin"
+  # upgradeLoader ends in "exec reboot": the page hears the end first.
+  printf '#!/bin/sh\necho "@@step Restarting"\n(sleep 3; /sbin/reboot) >/dev/null 2>&1 </dev/null &\nexit 0\n' \
+    >"${TMP_PATH}/arcui-bin/reboot"
+  chmod +x "${TMP_PATH}/arcui-bin/reboot"
+  PATH="${TMP_PATH}/arcui-bin:${PATH}"
+  echo "@@step Looking up the release"
+  upgradeLoader "false" "${TAG}" 2>&1
+  echo "@@error The upgrade did not finish; nothing was written."
+  return 1
+}
+
+# deps: dependenciesUpdate's list; depsupdate <name>...: those updated.
+function cmd_deps() {
+  local i OUT="[]" LOCAL REMOTE
+  for i in "${!DEPENDENCY_NAMES[@]}"; do
+    LOCAL=""
+    [ -f "${DEPENDENCY_VERSION_FILES[$i]}" ] && LOCAL="$(cat "${DEPENDENCY_VERSION_FILES[$i]}")"
+    REMOTE="$(curl -m 10 -sL "https://api.github.com/repos/${DEPENDENCY_REPOS[$i]}/releases" |
+      jq -r 'if type=="array" then .[].tag_name // empty else empty end' 2>/dev/null | sort -rV | sed -n 1p | sed 's/^[v|V]//g')"
+    OUT="$(jq -c --arg n "${DEPENDENCY_REPOS[$i]#*/}" --arg l "${DEPENDENCY_NAMES[$i]}" --arg lo "${LOCAL}" --arg r "${REMOTE}" \
+      '. + [{name: $n, label: $l, local: $lo, remote: $r}]' <<<"${OUT}")"
+  done
+  jq -cn --argjson d "${OUT}" '{deps: $d}'
+}
+
+function cmd_depsupdate() {
+  local N i FAILED=""
+  for N in "$@"; do
+    for i in "${!DEPENDENCY_REPOS[@]}"; do
+      [ "${DEPENDENCY_REPOS[$i]#*/}" = "${N}" ] || continue
+      echo "@@step Updating ${DEPENDENCY_NAMES[$i]}"
+      ${DEPENDENCY_FUNCTIONS[$i]} 2>&1 || FAILED="${FAILED:+${FAILED}, }${DEPENDENCY_NAMES[$i]}"
+      continue 2
+    done
+    echo "@@error no dependency ${N}"
+    return 1
+  done
+  resetBuildstatus
+  sync
+  [ -n "${FAILED}" ] && { echo "@@error Some updates failed (${FAILED}); try again later."; return 1; }
+  return 0
+}
+
+###############################################################################
+# clonetargets / clone <disk>: cloneLoader without its dialogs and reboot.
+function loaderextent() {
+  local NAME P START PSIZE END=0
+  NAME="$(basename "${LOADER_DISK}")"
+  for P in /sys/block/"${NAME}"/"${NAME}"*; do
+    [ -f "${P}/start" ] && [ -f "${P}/size" ] || continue
+    START="$(cat "${P}/start")"
+    PSIZE="$(cat "${P}/size")"
+    [ "$((START + PSIZE))" -gt "${END}" ] && END=$((START + PSIZE))
+  done
+  # In MiB, rounded up.
+  echo $(((END + 2047) / 2048))
+}
+
+function cmd_clonetargets() {
+  [ -f "/usr/arc/.mountloader" ] && . "/usr/arc/.mountloader"
+  [ -z "${LOADER_DISK}" ] && fail "the loader disk is not known"
+  local COUNT OUT="[]" KNAME TYPE DMODEL BYTES
+  COUNT="$(loaderextent)"
+  [ "${COUNT}" -eq 0 ] && fail "no partitions found on ${LOADER_DISK}"
+  while read -r KNAME TYPE DMODEL; do
+    [ "${TYPE}" = "disk" ] || continue
+    [ "${KNAME}" = "${LOADER_DISK}" ] && continue
+    BYTES="$(cat "/sys/block/$(basename "${KNAME}")/size" 2>/dev/null)"
+    [ $((${BYTES:-0} / 2048)) -ge "${COUNT}" ] || continue
+    OUT="$(jq -c --arg p "${KNAME}" --arg m "${DMODEL}" --argjson s "$((${BYTES:-0} * 512))" \
+      '. + [{path: $p, model: (if $m == "null" then "" else $m end), size_bytes: $s}]' <<<"${OUT}")"
+  done <<<"$(lsblk -Jpdno KNAME,TYPE,MODEL 2>/dev/null | jq -r '.blockdevices[] | "\(.kname) \(.type) \(.model)"' 2>/dev/null)"
+  jq -cn --arg l "${LOADER_DISK}" --argjson n "$((COUNT * 1048576))" --argjson t "${OUT}" \
+    '{loader: $l, need: $n, targets: $t}'
+}
+
+function cmd_clone() {
+  [ -f "/usr/arc/.mountloader" ] && . "/usr/arc/.mountloader"
+  local DEST="${1}" COUNT P RO=""
+  cmd_clonetargets | jq -e --arg d "${DEST}" '.targets | map(.path) | index($d) != null' >/dev/null 2>&1 ||
+    { echo "@@error ${DEST} cannot take the loader."; return 1; }
+  COUNT="$(loaderextent)"
+  echo "@@step Copying the loader to ${DEST}"
+  sync
+  for P in "${PART1_PATH}" "${PART2_PATH}" "${PART3_PATH}"; do
+    mount -o remount,ro "${P}" 2>/dev/null && RO="${RO} ${P}"
+  done
+  wipefs -af "${DEST}" 2>&1
+  local RET=0
+  dd if="${LOADER_DISK}" of="${DEST}" bs=1M count="${COUNT}" conv=fsync 2>&1 || RET=1
+  for P in ${RO}; do
+    mount -o remount,rw "${P}"
+  done
+  partx -d "${DEST}" 2>/dev/null
+  partx -a "${DEST}" 2>/dev/null
+  [ "${RET}" -ne 0 ] && { echo "@@error Cloning to ${DEST} failed."; return 1; }
+  echo "cloned ${LOADER_DISK} (${COUNT} MB) to ${DEST}"
+  return 0
+}
+
+###############################################################################
+# bootfile: what getpatfiles needs for offline mode, for arc-ui to take
+# the upload and name the link.
+function cmd_bootfile() {
+  local DSMFULLVER
+  readcfg
+  DSMFULLVER="$(readConfigKey "dsmfullver" "${USER_CONFIG_FILE}")"
+  jq -cn --arg model "${MODEL}" --arg ver "${DSMFULLVER:-${PRODUCTVER}}" \
+    --arg hash "$(readConfigKey "pathash" "${USER_CONFIG_FILE}")" \
+    --arg build "$(readConfigKey "buildnum" "${USER_CONFIG_FILE}")" \
+    --arg offline "$(readConfigKey "arc.offline" "${USER_CONFIG_FILE}")" \
+    --arg users "${USER_UP_PATH}" \
+    '{model: $model, fullver: $ver, hash: $hash, build: $build, offline: ($offline == "true"), users: $users}'
+}
+
+# hwinfo: what arc-ui's hardware check needs: the platform, its kernel,
+# and the modules pack the build will take drivers from.
+function cmd_hwinfo() {
+  readcfg
+  [ -z "${PLATFORM}" ] && fail "no model chosen yet"
+  local KERNEL PACK ODP
+  KERNEL="$(readConfigKey "kernel" "${USER_CONFIG_FILE}")"
+  ODP="$(readConfigKey "odp" "${USER_CONFIG_FILE}")"
+  if [ "${KERNEL:-official}" != "official" ]; then
+    PACK="${CUSTOM_PATH}/modules-${PLATFORM}-${KPRE:+${KPRE}-}${KVER}-${KERNEL}.tgz"
+  else
+    PACK="${MODULES_PATH}/${PLATFORM}-${KPRE:+${KPRE}-}${KVER}.tgz"
+  fi
+  jq -cn --arg p "${PLATFORM}" --arg m "${MODEL}" --arg k "${KVER}" --arg pack "${PACK}" \
+    --arg fw "${MODULES_PATH}/firmware.tgz" --arg odp "${ODP}" \
+    '{platform: $p, model: $m, kver: $k, pack: $pack, firmware: $fw, odp: ($odp == "true")}'
 }
 
 ###############################################################################
@@ -683,7 +1146,10 @@ CMD="${1}"
 shift
 case "${CMD}" in
   models | versions | kernels | state | setmodel | setversion | setkernel | setpatch | setmac | \
-    portmap | setportmap | addons | setaddons | set | build | boot)
+    portmap | setportmap | addons | setaddons | set | build | boot | keymaps | setentry | delentry | \
+    netstatic | setstatic | notify | setnotify | notifytest | token | loaderpw | addonparams | \
+    setaddonparam | updatecheck | update | upgrade | deps | depsupdate | clonetargets | clone | \
+    bootfile | hwinfo)
     "cmd_${CMD}" "$@"
     ;;
   *)
