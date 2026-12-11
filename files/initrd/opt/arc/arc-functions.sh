@@ -2648,7 +2648,12 @@ function loaderPorts() {
       dialog --backtitle "$(backtitle)" --title "Loader Ports" \
         --msgbox "${MSG}" 0 0
       if [ ! "${HTTP:-7080}" = "${HTTPOLD}" ]; then
-        /etc/init.d/S90lighttpd restart
+        if [ -x /usr/bin/arc-ui ]; then
+          # Its loop starts it again on the new port.
+          pkill -x arc-ui >/dev/null 2>&1 || true
+        else
+          /etc/init.d/S90lighttpd restart
+        fi
       fi
       break
       ;;

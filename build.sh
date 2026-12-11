@@ -236,6 +236,8 @@ check_tools() {
     need sudo
     need losetup "util-linux"
     need qemu-img "qemu-utils"
+    # arc-ui (build_arc_ui)
+    need go "golang-go"
     need cpio
     need file
     need zstd
@@ -985,6 +987,31 @@ boot_files_placed() {
   done
 }
 
+# arc-ui, the web interface: arx's server and page in Arc mode
+# (cmd/arc-ui), built from arx's source, static so the musl loader runs it.
+# ARX_SRC names a checkout to build instead of the clone in work/, which
+# follows ARX_REF (default master).
+build_arc_ui() {
+  local src="${ARX_SRC:-${WORK}/arx}" ref="${ARX_REF:-master}" rev
+  if [ -z "${ARX_SRC}" ]; then
+    if [ -d "${src}/.git" ]; then
+      github_git -C "${src}" fetch -q origin "${ref}" || die "could not fetch arx ${ref}"
+      git -C "${src}" reset -q --hard FETCH_HEAD
+    else
+      mkdir -p "${WORK}"
+      github_git clone -q -b "${ref}" "https://github.com/AuxXxilium/arx.git" "${src}" ||
+        die "could not clone arx ${ref}"
+    fi
+  fi
+  [ -f "${src}/cmd/arc-ui/main.go" ] || die "${src} has no cmd/arc-ui (ARX_REF=${ref})."
+  rev="$(git -C "${src}" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  info "arc-ui            ${src} @ ${rev}"
+  mkdir -p "${STAGE}/initrd/usr/bin"
+  (cd "${src}" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+    go build -trimpath -ldflags="-s -w -X main.Version=${VERSION}" \
+    -o "${STAGE}/initrd/usr/bin/arc-ui" ./cmd/arc-ui) || die "arc-ui did not build."
+}
+
 stage_pack() {
   stage "pack"
 
@@ -1008,6 +1035,7 @@ stage_pack() {
     "${STAGE}"/p3/bzImage-* "${STAGE}"/p3/initrd-*
   echo "${VERSION}" >"${STAGE}/p1/ARC-VERSION"
   echo "${BUILD}" >"${STAGE}/p1/ARC-BUILD"
+  build_arc_ui
 
   # The loader's userland is musl, as buildroot's post-build.sh checks for
   # its own files: a program from files/initrd that asks for glibc's loader

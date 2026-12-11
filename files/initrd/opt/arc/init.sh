@@ -241,8 +241,20 @@ RESTARTED=0
 if [ ! -f "/.dockerenv" ]; then
   [ ! -f /var/run/dhcpcd/pid ] && /etc/init.d/S41dhcpcd restart >/dev/null 2>&1 && RESTARTED=1
 fi
+# The web interface: arc-ui (Arx's page and server, with webapi.sh for the
+# setup), kept running by a loop of its own. lighttpd's Web Config only on
+# an image without it.
+if [ -x /usr/bin/arc-ui ]; then
+  /etc/init.d/S90lighttpd stop >/dev/null 2>&1 || true
+  if ! pgrep -f "^/usr/bin/arc-ui" >/dev/null 2>&1; then
+    # The port is read on every start, so a changed Loader Port takes
+    # effect when arc-ui is stopped (loaderPorts).
+    setsid sh -c 'while true; do P="$(grep -i "^HTTP_PORT=" /etc/arc.conf 2>/dev/null | cut -d= -f2)"; /usr/bin/arc-ui -port "${P:-7080}" >>/tmp/arc-ui.log 2>&1; sleep 2; done' \
+      </dev/null >/dev/null 2>&1 &
+    RESTARTED=1
+  fi
 # lighttpd can leave its pidfile behind when it dies, so check the process, not the file
-if [ ! -f /var/run/lighttpd.pid ] || ! kill -0 "$(cat /var/run/lighttpd.pid 2>/dev/null)" 2>/dev/null; then
+elif [ ! -f /var/run/lighttpd.pid ] || ! kill -0 "$(cat /var/run/lighttpd.pid 2>/dev/null)" 2>/dev/null; then
   rm -f /var/run/lighttpd.pid
   /etc/init.d/S90lighttpd restart >/dev/null 2>&1 && RESTARTED=1
 fi
@@ -315,6 +327,10 @@ fi
 echo -e "\033[1;34mLoading Arc Overlay...\033[0m"
 echo
 echo -e "Use \033[1;34mDisplay Output\033[0m or \033[1;34mhttp://${IPCON}:${HTTPPORT:-7080}\033[0m to configure Loader."
+if [ -x /usr/bin/arc-ui ]; then
+  # arc-ui signs in as root with root's password ("arc" unless changed).
+  echo -e "Web sign-in: \033[1;34mroot\033[0m and the loader's root password (default \033[1;34marc\033[0m)."
+fi
 echo
 
 # Check memory and load Arc
