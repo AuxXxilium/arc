@@ -4,6 +4,15 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.1
+
+*2026-12-13*
+
+- Custom kernel `26.12.13`, updated: Intel graphics on the xe driver (Core Ultra 200V, Core Ultra 300, the Arc B-series, and now Core Ultra 100/200) no longer fill the screen with colourful noise once DSM loads xe. The picture the BIOS left on screen kept reading from memory that xe then used for itself; xe now switches it off. If your loader already has `26.12.13`, choose Custom Kernel under Update dependencies even though it shows the same version, then build the loader again. Tested on a Core 3 304 (Wildcat Lake).
+- Intel Core Ultra 100/200 graphics (Meteor Lake, Arrow Lake) now use the xe driver on the custom kernel, which makes hardware transcoding work there: with i915 the GPU did not start ("iHD_drv_video.so init failed"). The loader also leaves the IOMMU on for these GPUs, as GPU Passthrough does and as for Lunar, Panther and Wildcat Lake, because their firmware cannot load without it. On the official kernel they stay on i915 as before. Needs the custom kernel release that comes with this loader. Not tested on a Meteor Lake or Arrow Lake machine yet: please post a benchmark if you have one.
+- A build is now on the loader disk before it says it is done, and the loader writes everything out before it starts DSM or restarts. Switching a VM off hard right after a build could lose it, and the next start said "DSM Boot Files are corrupt or incomplete".
+- An empty or damaged `loader.json` no longer leaves the web interface dead. Switching a VM off hard (or a power cut) shortly after the loader saved its settings could leave the file empty, and the page then showed only "Not everything could be loaded ... unexpected end of JSON input". The loader now saves the file so that a power cut leaves the old or the new settings, never an empty file, and keeps a copy of the last good one, `loader.json.good`. If the file is damaged anyway, the loader puts it aside as `loader.json.broken-<date>`, takes your settings from the copy (or from the `user-config.yml.bak` of an Arc before 5.0) and tells you once in the web interface. Without either, it starts with new settings and you choose your model again; DSM and your data stay as they are.
+
 ## 5.0.0
 
 *2026-12-13*
