@@ -378,6 +378,15 @@ function updateLoader() {
       updateAborted "Update failed - the update was refused: ${ZIP_ERROR}.\nNothing was changed."
       return 1
     fi
+    # Only an Arc update: its version file, a loader kernel and initramfs.
+    # The update removes the old kernel and initramfs before it extracts, so
+    # Arx's update (or any other zip) would leave a loader that is neither,
+    # and switching between Arc and Arx takes a new boot image anyway.
+    if ! arcUpdateZipOk "${TMP_PATH}/update.zip"; then
+      rm -f "${TMP_PATH}/update.zip"
+      updateAborted "Update failed - the update was refused: ${ZIP_ERROR}.\nTo change between Arc and Arx, write the other loader's boot image.\nNothing was changed."
+      return 1
+    fi
 
     LOG_FILE="${TMP_PATH}/updatelog"
     rm -f "${LOG_FILE}"
@@ -661,54 +670,84 @@ function upgradeLoader() {
     return 1
   fi
   if validateZipFile "${TMP_PATH}/arc.img.zip" 1048576; then
-    local TMP_AVAILABLE
-    TMP_AVAILABLE="$(df --output=avail "${TMP_PATH}" | tail -1)"
-    TMP_AVAILABLE=$((TMP_AVAILABLE * 1024))
-    local FILE_SIZE
-    FILE_SIZE="$(stat -c%s "${TMP_PATH}/arc.img.zip")"
-    local REQUIRED_SPACE
-    REQUIRED_SPACE="$((FILE_SIZE * 2))"
-
-    if [ "${TMP_AVAILABLE}" -lt "${REQUIRED_SPACE}" ]; then
-      dialog --backtitle "$(backtitle)" --title "Upgrade Loader" \
-        --infobox "Not enough space or RAM.\nRequired: $((REQUIRED_SPACE / 1024 / 1024)) MB\nAvailable: $((TMP_AVAILABLE / 1024 / 1024)) MB." 5 50
+    # The image is written straight from the zip onto the loader disk, as
+    # the Go loader does: unpacking it first needed the whole image (3.7 GB)
+    # in TMP_PATH, the space check only asked for twice the zip, and an
+    # unzip that ran out of room left half an image that dd then wrote over
+    # the loader disk. The whole zip has been checked above (validateZipFile
+    # tests every CRC, no space needed), and nothing on the disk is touched
+    # unless the image is there and fits.
+    local IMG_NAME IMG_SIZE
+    IMG_NAME="$(unzip -l "${TMP_PATH}/arc.img.zip" 2>/dev/null | awk '$NF ~ /(^|\/)arc\.img$/ {print $NF; exit}')"
+    IMG_SIZE="$(unzip -l "${TMP_PATH}/arc.img.zip" 2>/dev/null | awk '$NF ~ /(^|\/)arc\.img$/ {print $1; exit}')"
+    local DEV="${LOADER_DISK}"
+    local DEV_SIZE
+    DEV_SIZE="$(blockdev --getsize64 "${DEV}" 2>/dev/null || echo 0)"
+    if [ -z "${IMG_NAME}" ] || [ -z "${IMG_SIZE}" ] || [ "${IMG_SIZE}" -le 0 ] 2>/dev/null; then
+      rm -f "${TMP_PATH}/arc.img.zip"
+      dialog --backtitle "$(backtitle)" --title "Upgrade Loader" --aspect 18 \
+        --infobox "The image was refused: the zip holds no arc.img.\nNothing was changed." 0 0
       sleep 3
       return 1
     fi
-
-    unzip -oq "${TMP_PATH}/arc.img.zip" -d "${TMP_PATH}"
-    rm -f "${TMP_PATH}/arc.img.zip"
+    if [ ! -b "${DEV}" ] || [ "${DEV_SIZE}" -lt "${IMG_SIZE}" ]; then
+      rm -f "${TMP_PATH}/arc.img.zip"
+      dialog --backtitle "$(backtitle)" --title "Upgrade Loader" --aspect 18 \
+        --infobox "The loader disk was not found or is smaller than the image.\nNothing was changed." 0 0
+      sleep 3
+      return 1
+    fi
     dialog --backtitle "$(backtitle)" --title "Upgrade Loader" \
       --infobox "Installing new Loader Image..." 3 50
     umount "${PART1_PATH}" "${PART2_PATH}" "${PART3_PATH}"
 
-    local IMG_FILE="${TMP_PATH}/arc.img"
-    local DEV="${LOADER_DISK}"
-
-    if [ -b "${DEV}" ] && [ -f "${IMG_FILE}" ]; then
-      if dd if="${IMG_FILE}" of="${DEV}" bs=1M conv=fsync; then
-        rm -f "${IMG_FILE}"
-        dialog --backtitle "$(backtitle)" --title "Upgrade Loader" \
-          --infobox "Upgrade done! -> Rebooting..." 3 50
-        sleep 2
-        exec reboot
-      else
-        dialog --backtitle "$(backtitle)" --title "Upgrade Loader" --aspect 18 \
-          --infobox "Upgrade failed!\nTry again later." 0 0
-        sleep 3
-        exec reboot
-      fi
+    if (set -o pipefail; unzip -p "${TMP_PATH}/arc.img.zip" "${IMG_NAME}" | dd of="${DEV}" bs=1M iflag=fullblock conv=fsync 2>/dev/null); then
+      rm -f "${TMP_PATH}/arc.img.zip"
+      dialog --backtitle "$(backtitle)" --title "Upgrade Loader" \
+        --infobox "Upgrade done! -> Rebooting..." 3 50
+      sleep 2
+      exec reboot
     else
       dialog --backtitle "$(backtitle)" --title "Upgrade Loader" --aspect 18 \
-        --infobox "Device not found!\nTry again later." 0 0
-      sleep 3
-      exec reboot
+        --infobox "Upgrade failed while writing the loader disk!\nDo not reboot: run Upgrade Loader again,\nor write arc.img to the disk from another computer." 0 0
+      sleep 10
+      return 1
     fi
   else
     rm -f "${TMP_PATH}/arc.img.zip"
     dialog --backtitle "$(backtitle)" --title "Upgrade Loader" --aspect 18 \
       --infobox "Upgrade failed!\nTry again later." 0 0
     sleep 3
+  fi
+  return 0
+}
+
+###############################################################################
+# Whether a loader update zip is Arc's: p1/ARC-VERSION, a loader kernel
+# (p3/bzImage-*) and initramfs (p3/initrd-*, not the user's or DSM's), as
+# Arc Control's loader_zip_ok checks it. Sets ZIP_ERROR when it is not.
+function arcUpdateZipOk() {
+  local NAMES
+  NAMES="$(unzip -l "${1}" 2>/dev/null | awk 'NR>3 && $4 != "" {print $4}')"
+  if [ -z "${NAMES}" ]; then
+    ZIP_ERROR="its contents could not be listed"
+    return 1
+  fi
+  if echo "${NAMES}" | grep -qxF "p1/ARX-VERSION"; then
+    ZIP_ERROR="this is an Arx update, not an Arc update"
+    return 1
+  fi
+  if ! echo "${NAMES}" | grep -qxF "p1/ARC-VERSION"; then
+    ZIP_ERROR="this is not an Arc update: it has no p1/ARC-VERSION"
+    return 1
+  fi
+  if ! echo "${NAMES}" | grep -q '^p3/bzImage-[^/]*$'; then
+    ZIP_ERROR="this is not an Arc update: it has no loader kernel (p3/bzImage-*)"
+    return 1
+  fi
+  if ! echo "${NAMES}" | grep -v -e '^p3/initrd-user$' -e '^p3/initrd-dsm$' | grep -q '^p3/initrd-[^/]*$'; then
+    ZIP_ERROR="this is not an Arc update: it has no loader initramfs (p3/initrd-*)"
+    return 1
   fi
   return 0
 }
