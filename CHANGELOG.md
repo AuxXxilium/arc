@@ -4,11 +4,47 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.0
+
+*2026-12-13*
+
+> **Please write the new boot image instead of updating.** Arc 5.0.0 is a new loader, rebuilt from the ground up. Replace the boot image (VM) or flash your USB stick again with `arc-5.0.0.img.zip`, then set up the loader once more. Save your configuration first: a backup in Arc Control, or `user-config.yml` from the first partition of the old stick. Your DSM, its settings and your data stay as they are. Changing between Arc and Arx also needs the other loader's boot image: an update of one cannot turn it into the other.
+
+**Loader**
+- New Tweak "Graphics Card Power Saving (ASPM)" (Extras, Tweaks), as Arx has it, on bare metal and off by default. Right before DSM starts, the loader lets the link of a graphics card in a slot, such as an Intel Arc A310, sleep when the card is idle (ASPM L1); on most cards that saves several watts. Disks, NVMe drives, network cards and USB keep what the BIOS set, so they cannot drop out because of it. It applies from the next start of DSM, no rebuild needed. If video conversion or the card stops working in DSM, switch it off again. Does nothing for integrated graphics, and nothing with Directboot.
+- New Tweak "CPU protection for DSM" (Extras, Tweaks), off by default. It keeps the processor's Spectre v2 protection (IBRS) switched on when DSM starts, which DSM itself cannot do: its kernel ignores `spectre_v2=`. Safer if you run Docker, VMs or apps you do not trust in DSM; it costs some speed (system calls about 30% slower). Changing it needs a rebuild of the loader, which writes both the loader's own start line and DSM's (`mitigations=auto`); right before DSM starts the loader also sets the processor's IBRS to match, so the first start after a change is already right without a restart. The loader kernel has its CPU mitigations compiled in again and runs with `mitigations=off` unless the Tweak is on, so by default DSM stays as fast as before.
+
 **Addons**
 - Addons `26.12.09`, misc: the imnks package source is gone. It closed on 2026-10-31, so Package Center could no longer reach it; the addon no longer adds it and takes it out of your package sources where it is still listed. Sources you added yourself stay.
 - Addons `26.12.09`, ledcontrol: the LEDs of more UGREEN models work. The addon now talks to the LED controllers the way UGREEN's own drivers do, so the models whose controller takes the other command format (DXP2800 V1.2, DXP6800, DXP6800S, DXP4800 GT, iDX6011, iDX6012, iDX6011 Pro) get their LEDs, as do the DXP2800 GT, the DH2600 and the power LED of the DXP480T Plus. On the iDX6011 Pro the second network LED shows the network too. Yellow is now UGREEN's orange. Not tried on a UGREEN box yet: tell us how it looks on yours.
 - Addons `26.12.09`, vmtools: on Proxmox with the QEMU guest agent turned on, Shutdown and Reboot of the VM work again. DSM ended the agent's shutdown with an error although it shut down, so Proxmox stopped with "VM quit/powerdown failed" and a Reboot left the VM switched off. The agent now hands the shutdown or reboot to DSM and answers at once. Tested in QEMU with DSM 7.4.1.
 - Addons `26.12.09`, acpid: the power button (and Shutdown in Proxmox or another hypervisor) also works while DSM is not installed yet. Before, the installer ignored it and the VM had to be switched off by force.
+- Addons `26.12.12`, eudev: Intel graphics that only the newer xe driver runs (Core Ultra 200V "Lunar Lake", Core Ultra 300 "Panther Lake" and "Wildcat Lake", the Arc B-series) work through the loader. eudev removed xe together with the graphics core and MEI modules it needs, so these GPUs had no driver in DSM even with the custom kernel. Tested on a Core 3 304 (Wildcat Lake).
+- Addons `26.12.10`, beep: the loader beeps once at boot again. A BeepOnBoot task left by older versions beeped a second time; the addon removes it.
+
+**Modules**
+- Modules `26.12.12`:
+  - Official kernels: graphics as in `26.12.08` (Intel up to Arrow Lake and the Arc A-series with i915, AMD up to RDNA 3 with amdgpu). On geminilakenk, amdgpu now loads beside i915; before, it was built against DSM's older graphics core and could not load.
+  - bochs-drm, virtio-gpu, virtio_dma_buf, udl, arcpgu and drm_vram_helper are no longer in any module pack.
+  - Firmware: 93 amdgpu files (RDNA 3, 3.5 and 4), the display firmware of Wildcat Lake and the GuC, HuC and GSC files of xe.
+
+**Custom kernels**
+- Custom kernel `26.12.13`:
+  - Graphics: i915, xe and amdgpu now run on one graphics core from Linux 6.18. New are Intel Core Ultra 200V (Lunar Lake), Core Ultra 300 (Panther Lake, Wildcat Lake) and the Arc B-series on xe, and AMD's RDNA 4 (Radeon RX 9000) and RDNA 3.5 (Radeon 800M of the Ryzen AI 300) on amdgpu, for video and compute without display output. On AMD's Phoenix (for example the Z1), video encoding works; with the older graphics core it reset the GPU. These GPUs need the custom kernel; the official kernel keeps the graphics of the modules above. Tested on Wildcat Lake, Raptor Lake, Kaby Lake and Phoenix.
+
+**Arc**
+- Model list: models the loader has not been tested with (no entry in Arc's serial tables) are hidden until you turn on Show all models, where their names are red. A platform that does not fit says why under its models, in your language, and where a platform with a custom kernel would work it says so. The Device tree section on Extras is only shown in advanced mode.
+- Model page: the platform card on the right no longer cuts off long values (Intel and AMD graphics) at its edge, and Extras sets Fixes, Command line and Synoinfo apart from the sections above them.
+- Build: the GRUB theme is now part of the source (buildroot/board/arc/grub, laid out as in Arx) instead of a download from arc-theme. The menu looks the same.
+- DSM needs less CPU again, as with 4.2.1. Since 4.2.2 the loader's own kernel turned on CPU protections (against Spectre-type attacks) that stayed on in DSM after the handover, although DSM's kernel is built to run without them: every program in DSM ran slower. How much depends on the CPU. Older Intel CPUs and VMs suffer most: a Surveillance Station with five cameras in an ESXi VM needed two to three times the CPU it did with 4.2.1. The loader no longer turns them on, so DSM starts with the CPU as 4.2.1 handed it over and runs with the settings of its own kernel.
+- A loader set up without the web interface (by arc-flash, or a config seeded into the Docker image) gets a serial and MACs again; for Docker the model alone is enough. Its first automated build fills in what the config leaves out, as choosing the model and the DSM version in the web interface does: the serial and MACs (Arc Patch where the model has one), the DSM download (the newest version for the model when the config names none), the default addons and the platform's settings. Nothing the config already sets is replaced. Before, such a build gave DSM an empty serial, random MACs and none of the platform's settings.
+- The loader runs on a new engine. Everything it did before it still does, from the model list to the build and the DSM start, and the eight test builds it was checked against come out the same as before. You set it up in the web interface as before.
+- Your settings move to a new file, `loader.json` on the first partition. The loader converts your `user-config.yml` at its first start and keeps the old file as `user-config.yml.bak`, so nothing is lost and you do not have to set anything again. Arc Control and the online backup read the new file. The file editor in the web interface now opens `loader.json`.
+- The menu on the loader's screen is replaced by a short screen that shows the web interface's address. From there you can also retry the network, give a network card a fixed address and read the start log. Everything the old menu did is in the web interface.
+- The "Development mode" option is gone. It loaded the newest development scripts at every start, and with the new engine there are none to load. A setting that still has it on is ignored.
+- The "Compressed ramdisk" option is gone. A build with it on kept DSM from starting (it stopped with a kernel panic right after the loader), so every build now writes the ramdisk uncompressed. If you had it switched on, the next build is fixed without you doing anything.
+- Intel graphics on the xe driver: Core Ultra 200V (Lunar Lake), Core Ultra 300 (Panther Lake, Wildcat Lake) and the Arc B-series, with the custom kernel `26.12.13`. The model list marks a GPU as working only on platforms whose modules have a driver for it, and the platform card names the graphics each kernel supports. System Info shows each graphics device's driver (i915, xe or amdgpu) in green, or in red when there is none. With "Unload modules at boot" on, xe is unloaded too, and "Deselect GPU Modules" leaves out xe with its own helper modules.
+- Needs Arc Control 5.1.0.
 
 ## 4.2.24
 
