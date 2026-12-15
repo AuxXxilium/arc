@@ -4,6 +4,14 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.4
+
+*2026-12-15*
+
+- Onboard Realtek network ports with DASH remote management (found in business PCs such as the HP EliteDesk 705 G4) now get a link in DSM. The Arc loader had a link on them, DSM had none: the loader's driver left the chip in a state DSM's driver did not recover from. The loader no longer turns on Wake-on-LAN for these ports and resets them before it starts DSM, and addons `26.12.15` reset them once more in DSM before the driver starts. If a port offers no reset, that step is skipped and the boot log says so. Every other network card, other Realtek cards included, works as before. Tested with unit tests against the HP's hardware list and with VM starts; not yet tested on such a port.
+- AMD graphics with the official kernel: DSM loads the AMD graphics driver again on computers without Intel graphics, for example an AMD Ryzen with Radeon graphics. A module the driver needs was removed at boot, and the driver stopped with "Unknown symbol". The same stopped the NVIDIA driver package on computers whose only graphics card is from NVIDIA. Needs addons `26.12.15`. Tested in a VM with DSM's own kernel (SA6400, DSM 7.4.1).
+- CPU frequency scaling: where the processor chooses its own speed (HWP), the addon no longer sets a processor speed setting that would have no effect, and the log says why. Needs addons `26.12.15`. Tested by build only.
+
 ## 5.0.3
 
 *2026-12-15*
