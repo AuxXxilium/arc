@@ -4,6 +4,41 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.9
+
+*2026-12-17*
+
+- Notifications:
+  - Notifications now arrive in nDesk, and the notification addon in DSM sends there too. If your access token is still registered with Discord, Arc Options tells you so: Discord notifications will be removed soon, so link that Discord account in nDesk (Settings, Account) and check the registration again; from then on your messages arrive in nDesk.
+  - nDesk notifications keep arriving after a hardware change, such as a new network card or mainboard: the loader sends them with the access token you registered instead of one worked out from the current hardware, which nDesk refused.
+- Models:
+  - DS3622xs+ and the other broadwellnk models can be built again on processors whose BIOS keeps x2APIC switched on for good, for example an Intel Core 3 304. Their DSM kernel can use x2APIC, so the loader no longer refuses them there.
+  - The models FS3420, FS6420, RS1626xs+, RS3626xs, RS4826xs+, RS6426xs+ and RS11626xs+ (epyc7003 and icelaked) are now in the model list without "Show all".
+  - DSM versions are marked "not for this CPU" (7.3 and later without MOVBE, 7.4 also without BMI2) only with the official kernel. With the platform's custom kernel every version is offered, and the list is checked again when you change the kernel.
+- Serial number and MAC addresses:
+  - With a random serial and MACs, the MAC addresses now stay the same from build to build. Before, every build drew new ones, including the automatic rebuild after a DSM update, which broke DHCP reservations. A network adapter added later gets a new MAC of its own; choosing random again or another model draws new ones. Clicking the model you already have no longer replaces a random identity with the Arc Patch one.
+  - Your own serial number must be 13 letters and digits; before, any 13 characters were taken, spaces and = included, which broke DSM's command line. A MAC address that another network adapter already has is refused, and a build stops with a clear message if the configuration has either problem.
+  - Switching to your own serial no longer keeps the Arc Patch or random MAC addresses from before. Each network adapter starts with its own MAC until you enter another.
+  - The web interface no longer receives the MAC addresses the loader generates, the Arc Patch ones included. Only MACs you entered yourself, with your own serial, are shown so you can change them.
+  - The command-line editor no longer takes sn, macN, macs, netif_num, syno_hw_version, vid or pid: they are part of the machine's identity, which Arc sets itself, and an entry there could replace the serial or the MACs or lose DSM its loader disk. Entries you already have stay.
+- Build and start:
+  - A build, a change of settings and the start of DSM now wait their turn while a loader update, an upgrade, a dependency update or a clone is running, instead of writing to the loader disk while it is being rewritten.
+  - The loader unmounts its partitions before it starts DSM and before a restart or power off from the web interface. DSM no longer reports "FAT-fs (synoboot1): Volume was not properly unmounted" at every start.
+  - Fan Control: a build no longer switches it off again. It used to set it to off in a virtual machine and where no fan was found, even after you switched it on; now the build only fills in an answer you have not given yet, and DSM gets fan control on bare metal only.
+  - A build no longer saves a CPU frequency scaling governor of its own into the configuration when you have not chosen one. The loader picks it for the machine at every start, as before, and a later change of the machine or the kernel is no longer stuck with the old choice.
+- Web interface:
+  - The back and forward buttons of the setup steps (with the hardware check on the model step) now sit above the page instead of below it, in the same place on every step, so you no longer have to scroll to them. Both have the same width. In Chrome and Edge they stay at the top while the page scrolls.
+  - The sidebar sections have their own colours (Loader in red), and the page you are on keeps the normal colour of its name, with a bar in its section's colour at the left edge.
+  - nDesk Support is the first entry under External.
+  - In the model list, a platform's M.2 mark is orange when only some of its models can use NVMe drives as an SSD cache (DS220+, DS224+ and DVA1622 cannot), instead of red; red means none of them can.
+  - The model card shows the kernel as 5.x or 4.x instead of the full version.
+  - Serial number and MAC addresses on the model step are shown only in advanced mode; by default Arc takes care of them.
+  - The Tweaks on the Extras step now list all tweaks with a description each, also in normal mode: CPU Fix, RAM Fix, PCI/IRQ Fix, C-State Fix, NVMe Optimization, CPU Performance Optimization, MSI Board Fix, Unload Modules at Boot and the new ACPI Resource Fix (bare metal), next to the ones already there. Before, most of them were only names under Fixes in advanced mode. The kernel panic choice stays with the command line in advanced mode.
+  - USB Disks as Internal moved from the advanced Arc Options to the Tweaks on the Extras step and asks before it is switched on: a USB enclosure that disconnects for a moment can degrade or break a storage pool, and a pool that uses USB disks loses them when the tweak is switched off again. The platform cards say "With a tweak".
+  - Fan Control is offered on every bare-metal machine and says which fan chips were found. Where none was found, you can force it, after a warning, for a fan only DSM finds; it then also works in a virtual machine. Switching it on also selects the sensors addon.
+  - The addons nvmesystem and nvmevolume can no longer be ticked together: ticking one unticks the other. Before, both stayed ticked and the build then quietly dropped nvmevolume, even when it was the one you had just chosen.
+  - The PAS7700's kernel choice shows its warning as plain text in your language, instead of with raw codes such as `\Z1` and `\Zn` around it.
+
 ## 5.0.8
 
 *2026-12-17*
