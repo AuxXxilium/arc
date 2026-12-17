@@ -9,7 +9,7 @@ Configure it on the machine's screen or from your browser.
 
 <a href="https://github.com/AuxXxilium/arc/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-red?style=for-the-badge&label=latest&color=%23FF0000"></a>
 <a href="https://xpenology.tech/wiki"><img alt="Wiki" src="https://img.shields.io/badge/read_first-blue?style=for-the-badge&label=wiki&color=%230066CC"></a>
-<a href="https://discord.auxxxilium.tech"><img alt="Discord" src="https://img.shields.io/badge/discord-5865F2?style=for-the-badge&label=chat&color=%235865F2"></a>
+<a href="https://ndesk.xpenology.tech"><img alt="nDesk" src="https://img.shields.io/badge/ndesk-0D9488?style=for-the-badge&label=chat&color=%230D9488"></a>
 
 </div>
 
@@ -127,6 +127,6 @@ No internet on the machine? Arc can also update offline from an update file from
 <div align="center">
 
 [![Stars](https://img.shields.io/github/stars/AuxXxilium/arc?style=for-the-badge&logo=github)](https://github.com/AuxXxilium/arc)
-[![Discord](https://img.shields.io/discord/639072565155069962?style=for-the-badge&logo=discord&label=Discord)](https://discord.auxxxilium.tech)
+[![nDesk](https://img.shields.io/badge/help_%26_community-nDesk-0D9488?style=for-the-badge)](https://ndesk.xpenology.tech)
 
 </div>
