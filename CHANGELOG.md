@@ -4,6 +4,12 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.8
+
+*2026-12-17*
+
+- The DS425+ (geminilakenk) with the custom kernel: DSM can use x2APIC there now, and the loader no longer puts `nox2apic` on DSM's command line for it. On processors whose BIOS keeps x2APIC switched on for good, it can be built again with the custom kernel. With the official kernel nothing changes.
+
 ## 5.0.7
 
 *2026-12-17*
@@ -24,7 +30,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 - The web interface no longer stops answering on computers without a serial port (COM port), or with it switched off in the BIOS, as on many desktop boards. The loader also wrote its log to that port, which takes about 4 KB and then holds every further line, so after a while every request of the page waited and the page stood still, for example on step 3 of a build. The loader now writes to that port only what it takes at once. Step 3 of the build also says what it is doing (unpacking, addons, drivers and firmware, the backup, and writing the ramdisk of about 300 MB to the loader disk, which takes longest on a slow USB stick), and the build's lines and any crash of the loader are kept in `/tmp/arc-boot.log`.
 - On processors whose BIOS keeps x2APIC switched on for good, for example an Intel Core 3 N-series, the loader no longer builds models whose DSM kernel cannot use x2APIC (DS918+, DS920+, DS1520+, DS425+ and the other apollolake, geminilake, geminilakenk, purley and icelaked models; icelaked only with the official kernel). DSM would not start there; the build now stops and says to choose a model of another platform, such as SA6400.
-- Ice Lake-D models (icelaked) with the custom kernel: DSM can use x2APIC there now, and the loader no longer puts `nox2apic` on DSM's command line for them. With the official kernel nothing changes. Needs custom kernel `26.12.16`.
+- Ice Lake-D models (icelaked) with the custom kernel: DSM can use x2APIC there now, and the loader no longer puts `nox2apic` on DSM's command line for it. With the official kernel nothing changes. Needs custom kernel `26.12.16`.
 - Graphics Card Power Saving (Extras, Tweaks) now takes effect. The loader starts with `pcie_aspm=off`, so that DSM keeps the link settings of your BIOS, but that also left the loader no control over ASPM, and the switch did nothing. With the switch on, the loader now starts without that option: at the first start of DSM after you switch it on, the loader restarts once by itself.
 - The loader's own kernel options are those of Arc 4 again, and the same as Arx's: they keep the loader from switching on processor features that DSM cannot switch off again, such as split-lock detection or the processor choosing its own speed. Only `intremap=off` and `amd_iommu_intr=legacy` stay off: on computers whose BIOS locks x2APIC on, for example with an Intel Core 3 N-series processor, the loader cannot start with them and restarts in a loop. None of this changes DSM's command line.
 - CPU frequency scaling: on Intel CPUs with Speed Shift (HWP, 6th generation and newer), the custom kernel lets the processor choose its own speed again, as before custom kernel `26.12.14`. That uses clearly less power under load, and Energy Performance Preference in Arc Control steers it. Extras, CPU frequency scaling now offers HWP as a choice and as the default there. Choosing schedutil, performance or powersave switches HWP off, and the chosen governor sets the speed again. Arc Control can switch HWP off and on as well. A change applies at the next start of DSM, without a new build. With the official kernel the processor never chooses its own speed, so the choice is not shown there. DSM also no longer logs "Write to unrecognized MSR 0x774 ... Please report to x86@kernel.org" when Arc Control sets the energy preference. Needs custom kernel `26.12.16`.
