@@ -4,6 +4,13 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.7
+
+*2026-12-17*
+
+- On processors whose BIOS keeps x2APIC switched on for good, for example an Intel Core 3 N-series or Core 3 304, the loader no longer builds DS3622xs+ and the other broadwellnk models. DSM's kernel for them does not start on such a processor; the build now stops and says to choose a model of another platform, such as SA6400. On every other processor nothing changes, and x2APIC stays on for these models.
+- A build now recognises an update DSM installed itself (an Update or a later build of the same DSM version) by the DSM boot files on the loader disk, and keeps and uses them, also when the loader has not been started since the update. Before, it could only tell when a start of the loader had seen the update first. When DSM has updated itself to a newer DSM version than the one chosen in the loader, for example 7.3 instead of 7.2, the build stops and says to choose a DSM version of that line.
+
 ## 5.0.6
 
 *2026-12-17*
