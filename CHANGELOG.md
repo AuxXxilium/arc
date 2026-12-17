@@ -4,6 +4,13 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.6
+
+*2026-12-17*
+
+- A build now checks that the DSM boot files already on the loader disk are those of the chosen model and DSM version, and fetches the right ones when they are not. A configuration put back over another model's build, for example a DS3622xs+ backup on a loader last built for SA6400, kept the other model's files: the loader then started SA6400's kernel with the DS3622xs+ drivers, and DSM came up without a network and could not be reached. Seen in a VMware ESXi virtual machine.
+- The loader's screen no longer says "No network address yet" and to check the cable while the network card is still getting its address, as in the first seconds after the start: it says it is waiting for a network address and shows the address the moment it is there. An address the screen showed once stays on it, also while the loader stops the network to start DSM or when the address is away for a moment. Only when the loader got no address at all within its minute of waiting does the screen say to check the cable.
+
 ## 5.0.5
 
 *2026-12-16*
