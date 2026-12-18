@@ -4,6 +4,12 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.11
+
+*2026-12-18*
+
+- A power cut or a hard reset right after the loader has saved its boot settings no longer leaves them broken. The loader now writes its boot settings, its configuration and the other files it starts from so that they are complete on the loader disk before it goes on, and at the next start it writes boot settings it finds empty or damaged anew, so GRUB and the loader start normally again.
+
 ## 5.0.10
 
 *2026-12-18*
