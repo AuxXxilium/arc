@@ -106,7 +106,7 @@ No internet on the machine? Arc can also update offline from an update file from
 | Project | Description |
 | :-- | :-- |
 | [Arc Loader Beta](https://github.com/AuxXxilium/arc-beta) | Beta releases of Arc |
-| [Arc Loader Custom](https://auxxxilium.github.io/arc) | Loader with automated installation |
+| [Arc Docs](https://ndesk.xpenology.tech/#/docs) | Documentation in nDesk |
 | [arx](https://github.com/AuxXxilium/arx) | The evolution of Arc — set up entirely from your browser |
 | [Arc Control](https://github.com/AuxXxilium/arc-control) | DSM app for loader settings, monitoring and hardware tuning |
 | [Arc Utilities](https://github.com/AuxXxilium/arc-utils) | Tools to install, patch and activate DSM apps on Xpenology |
