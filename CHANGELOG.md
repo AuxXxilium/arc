@@ -4,6 +4,17 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.15
+
+*2026-12-20*
+
+- A loader on a portable SSD behind a USB-to-SATA bridge (for example a Kodak X200, Realtek RTL9201 inside) starts again instead of stopping with "The loader disk does not support the current USB Portable Hard Disk". Arc reads the USB ids the same way as Arx now.
+- With Intel GPU sharing (SR-IOV), Info Center lists the graphics card once instead of once per virtual function (cpuinfo addon, with the next addons release).
+- The boot menu shows all its entries at once at 1024x768 and above. The lower ones, such as the RAM test and the GRUB timeout and video mode switches, no longer have to be scrolled to.
+- Back to the previous version: an update of Arc or of its dependencies (addons, modules, custom kernel, LKMs, configs, patches) now keeps what it replaces on the loader disk, with your settings and the DSM build made with them. The Update page and the console menu show what going back restores and do it in one step, and the boot menu has a Back to the previous version entry. If DSM did not come up after an update, the boot menu says so and waits 30 seconds, the loader says how many starts failed, and under Update, Go back by itself can do it on its own after 2, 3 or 5 failed starts (off by default: the loader only offers it). Where the loader disk is short of room, the modules and the custom kernel are left out first, and the update and the Update page say what was not kept. Only the newest previous version is kept, and your DSM disks are never touched. It works from the first update made with this version on, in the loader; an update made from Arc Control in DSM does not keep a previous version yet.
+- Recommended for this machine: the model step shows the models that fit this computer best, each with why, the drivers this computer needs (network cards, disk controllers, graphics) and what to know before choosing it. It weighs the platform's kernel and thread limit, the graphics, controllers and NVMe drives this computer has, and, where arc.auxxxilium.tech answers, the platforms others ran this CPU on in published benchmarks (only the CPU's name is sent). Any model can still be chosen.
+- Upgrade (the whole image written over the loader disk) checks first that the image fits and says so on a disk that is too small, instead of writing part of it; use Update there.
+
 ## 5.0.14
 
 *2026-12-20*
