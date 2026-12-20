@@ -4,6 +4,13 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.14
+
+*2026-12-20*
+
+- In a virtual machine whose SATA disks are QEMU's (Proxmox, QEMU, Ignis), DSM on the official kernel no longer resets these disks again and again after its start, with SATA errors in its log and NCQ switched off. Arc now starts DSM with NCQ off for them. A SATA controller passed through to the VM, bare metal and the legacy kernel are unchanged.
+- Intel graphics: DSM drives the screen again as it did before 26.12.18, on every Intel GPU (integrated graphics of every generation and dedicated cards), with the official and the custom kernel. Once DSM loads the Intel graphics driver, the screen goes black instead of keeping the loader's picture. Keeping that picture caused coloured lines, and on some computers, such as one with a Core i3-4130, DSM did not start. If you added `i915.probe_display=1` to the command line, you can remove it; it is no longer needed.
+
 ## 5.0.13
 
 *2026-12-20*
