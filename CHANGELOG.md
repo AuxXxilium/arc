@@ -29,6 +29,8 @@ What each Arc release brings, the newest first. Arx releases have their own list
 - On a phone, the Network page shows each network card as a block of its own with its values one per line, instead of a table that scrolled sideways.
 - Choosing the recommended model no longer asks "Use it anyway?" because of its notes, for example the SA6400 on a computer with a SAS or SCSI controller: the recommendation already shows them. Other models with notes are still asked about.
 - The sidebar, its page menu on a phone and the lists of pages beside it (Update, DSM Tools, System) mark the page that is open with a raised grey step and its icon on a filled tile, instead of a bar down the left edge.
+- New hardware in the loader: the onboard Intel network card of Panther Lake boards, the Realtek network chips RTL8125K, RTL8125CP and RTL9151A, the USB network adapter TRENDnet TUC-ET2G v2.0, the NVMe SSD Memblaze PBlaze5 (it showed no disk) and the wireless receivers of EWEADN mice and Keychron keyboards. Which of them DSM can use as well depends on its own drivers.
+- USB network adapters with the RTL8156B chip could show no link in the loader; they connect again. The NVMe SSDs Micron 2200 and UMIS AM6B0, and Samsung SATA SSDs on AMD controllers, are read without errors in the loader.
 
 ## 5.0.15
 
