@@ -24,7 +24,7 @@ docker run -d --name arc \
   --device /dev/kvm --stop-timeout 130 \
   -v /srv/arc:/storage \
   -p 5000:5000 -p 5001:5001 \
-  -p 7080:7080 -p 7304:7304 -p 7681:7681 \
+  -p 7080:7080 \
   -e RAM_SIZE=6G -e CPU_CORES=4 -e DISK_SIZE=64G \
   auxxxilium/arc
 ```
@@ -50,8 +50,6 @@ services:
       - 5000:5000
       - 5001:5001
       - 7080:7080
-      - 7304:7304
-      - 7681:7681
     environment:
       RAM_SIZE: 6G
       CPU_CORES: 4
@@ -69,7 +67,7 @@ cleanly on `docker stop`. The container presses the VM's power button and waits 
 | Tag | |
 |---|---|
 | `latest` | the current image |
-| `YY.MM.DD` (e.g. `26.12.03`) | a fixed image build |
+| `YY.MM.DD` | a fixed image build |
 
 The tag pins the container image, not the loader. Which Arc release gets installed is
 set by `LOADER_VERSION`. After the first start, the loader is updated only through
@@ -79,7 +77,7 @@ its own update (see [Updates](#updates)).
 
 | Variable | Default | |
 |---|---|---|
-| `LOADER_VERSION` | `latest` | the Arc release installed on the first start, e.g. `4.2.21` |
+| `LOADER_VERSION` | `latest` | the Arc release installed on the first start or a release number |
 | `RAM_SIZE` | `4G` | memory of the DSM VM |
 | `CPU_CORES` | `2` | CPU cores of the DSM VM |
 | `DISK_SIZE` | `32G` | first data disk, `data1.qcow2` in the volume |
@@ -99,8 +97,8 @@ its own update (see [Updates](#updates)).
 
 At most six disks fit, data disks and `DEVICE`s together.
 
-`USER_PORTS` holds 22, 80, 139, 443, 445, 5000, 5001 and 6690, plus the loader's ports
-7080, 7304 and 7681. Forwarding a port inside the container does not
+`USER_PORTS` holds 22, 80, 139, 443, 445, 5000, 5001 and 6690, plus the loader's port
+7080. Forwarding a port inside the container does not
 publish it: add a `-p` for every port you want to reach from outside, for example
 `-p 445:445` for SMB or `-p 2222:22` for SSH.
 
