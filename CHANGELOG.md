@@ -14,6 +14,9 @@ What each Arc release brings, the newest first. Arx releases have their own list
 - When the update check or an update does not work, the Update page says why, in your language: no network connection, no DNS, the loader's clock is wrong (with the time it shows), GitHub's limit, GitHub not reachable, a release not complete yet, or a download damaged on the way. An update from a file says why it was refused: an update for Arx, a loader image instead of update-<version>.zip, an older version made differently, a file that is no Arc update, one that is incomplete or damaged, or not enough room. A damaged file is found before anything is changed.
 - On a phone, a row of buttons wraps onto the next line instead of running past the edge of the screen (the Update page in Russian cut off Check again).
 - The update entry of the boot menu (also loader-reboot.sh update from DSM, and Reboot to the loader: Update in Arc Control) installs a release only when it is newer than the Arc on the stick. It put the newest release over a newer build, and downloaded the current release again over itself; now Arc says it is up to date and starts DSM, as Arx does.
+- Starts into DSM's Reinstall Mode (Junior) or Recovery Mode no longer count as DSM starts that did not come up after an update, so they never lead Go back by itself to the previous version. Only a start of the installed DSM counts.
+- On a phone, the Network page shows each network card as a block of its own with its values one per line, instead of a table that scrolled sideways.
+- Choosing the recommended model no longer asks "Use it anyway?" because of its notes, for example the SA6400 on a computer with a SAS or SCSI controller: the recommendation already shows them. Other models with notes are still asked about.
 
 ## 5.0.15
 
