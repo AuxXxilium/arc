@@ -5,10 +5,10 @@
 ### Arc — Redpill loader for DSM 7.x
 
 A DSM 7.x loader for x86-64 with guided setup, wide hardware support and addons.<br>
-Configure it on the machine's screen or from your browser.
+Set it up from your browser.
 
 <a href="https://github.com/AuxXxilium/arc/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-red?style=for-the-badge&label=latest&color=%23FF0000"></a>
-<a href="https://xpenology.tech/wiki"><img alt="Wiki" src="https://img.shields.io/badge/read_first-blue?style=for-the-badge&label=wiki&color=%230066CC"></a>
+<a href="https://xpenology.tech/documentation"><img alt="Wiki" src="https://img.shields.io/badge/read_first-blue?style=for-the-badge&label=wiki&color=%230066CC"></a>
 <a href="https://ndesk.xpenology.tech"><img alt="nDesk" src="https://img.shields.io/badge/ndesk-0D9488?style=for-the-badge&label=chat&color=%230D9488"></a>
 
 </div>
@@ -29,31 +29,34 @@ Configure it on the machine's screen or from your browser.
 
 ## ✨ What Arc does
 
-Arc turns an x86-64 PC, server or VM into a DSM 7.x machine. You write it to a disk, boot from it, and configure it in the menu — on the machine's screen, or at `http://<loader-ip>:7080` in a browser.
+Arc turns an x86-64 PC, server or VM into a DSM 7.x machine. You write it to a disk, boot from it, and do the rest in a browser at `http://<loader-ip>:7080`. The machine's screen shows that address.
 
-* **Guided setup** — Choose Model → Build Loader → Boot Loader, with DSM version, addons and modules picked for you and changeable before the build
-* **Wide hardware support** — 4.4 and 5.10 based platforms, drivers for many controllers and NICs, SATA PortMap and DTS map options for the disk layout
-* **Custom kernels** — on the 5.10 platforms with DSM 7.3 and later, choose between Synology's stock kernel and [arc-custom](https://github.com/AuxXxilium/arc-custom)'s kernels with hybrid CPU and wider hardware support
+* **Guided setup** — a wizard with Back and Next: Model, Extras, Network, Build. The Model step goes through model, DSM version, serial number & MACs and kernel one at a time, and everything can be changed before the build
+* **Recommended for your computer** — the models that fit your hardware best, each with why; a hardware check compares every device with DSM's drivers
+* **Wide hardware support** — Linux 4.x and 5.x platforms, drivers for many controllers and NICs, SATA PortMap and DTS map options for the disk layout
+* **Custom kernels** — on the Linux 5.x platforms, choose between [arc-custom](https://github.com/AuxXxilium/arc-custom)'s kernel with the newest graphics and network drivers, which is recommended, and Synology's official one
 * **Arc Patch** — a serial and MACs for the chosen model, with AME, QuickConnect and more; or bring your own, or use random ones
-* **Addons and modules** — select addons (stable and beta); every driver module goes into the build, with one switch to leave the GPU drivers out
-* **Hardware options** — NIC order, fan control, CPU scaling governor, GPU passthrough (IOMMU), USB disks as internal, eMMC and SATA DOM boot
-* **DSM options** — edit cmdline and synoinfo, add a user or change a password, allow a DSM downgrade, reset the network config, force-enable SSH, clear blocked IPs and the update cache
-* **Web tools** — the web config at `:7080` with a terminal and a file manager, for machines without a screen
-* **Loader tools** — backup, restore and recovery, static IP, loader password and ports, clone the loader to another disk, Format Disks, offline mode
-* **Updates itself** — from the GitHub release, latest or beta, or from an update file
+* **Addons and modules** — addons grouped by category (stable and beta); every driver module goes into the build, with one switch to leave the GPU drivers out
+* **Hardware options** — command line and synoinfo, network card order, fan control, CPU scaling governor, GPU passthrough (IOMMU), USB disks as internal, eMMC and SATA DOM boot
+* **DSM tools** — for an installed DSM: reset a password or add a user, reset the network, allow a DSM downgrade, force-enable SSH, clear blocked addresses and the update cache, back up the hardware key, Format Disks *(advanced mode)*
+* **Web tools** — a terminal and a file manager in the browser *(expert options)*, and remote assistance for support
+* **Loader tools** — restore settings, optional online backup, static address, loader port, network diagnosis, clone the loader to another disk, offline mode
+* **Updates itself** — from the GitHub release or from an update file, and goes back to the previous version in one step
 
 ---
 
 ## 🧭 How it works
 
 ```
-GRUB → Arc (Buildroot) → menu on screen, web config on :7080
-                       └─ Build Loader: DSM boot files → kernel (stock or arc-custom)
+GRUB → Arc (Buildroot) → web interface on :7080, address on the screen
+                       └─ Build Loader: DSM boot files → kernel (custom or official)
                           → ramdisk patched → addons and modules added
-        Boot Loader:  Arc → kexec → DSM 7.x → DSM's own installer
+        Start DSM:    Arc → kexec → DSM 7.x → DSM's own installer
 ```
 
 Two systems, two jobs: **Arc prepares DSM**, and **DSM runs your NAS**. Arc builds a loader for the model you chose, then starts DSM on it — so DSM sees the Synology it expects, on your own hardware.
+
+Sign in as **root** with the password **arc**, and change it in the account menu at the top right. **Advanced mode** in the same menu adds more pages and settings.
 
 ---
 
@@ -61,17 +64,17 @@ Two systems, two jobs: **Arc prepares DSM**, and **DSM runs your NAS**. Arc buil
 
 | Platform | Kernel | DSM | Custom kernel |
 | :-- | :-- | :-- | :-- |
-| `apollolake`, `broadwell`, `broadwellnk`, `broadwellnkv2`, `broadwellntbap`, `denverton`, `geminilake`, `purley`, `r1000`, `v1000` | 4.4.302 | 7.2, 7.3, 7.4 | — |
-| `epyc7002` | 5.10.55 | 7.2, 7.3, 7.4 | 7.2, 7.3, 7.4 |
-| `geminilakenk`, `r1000nk`, `v1000nk` | 5.10.55 | 7.2, 7.3, 7.4 | 7.3, 7.4 |
-| `epyc7003`, `icelaked` | 5.10.55 | 7.4 | 7.4 |
-| `epyc7003ntb` | 5.10.55 | 7.4 | 7.4 |
+| `apollolake`, `broadwell`, `broadwellnk`, `broadwellnkv2`, `broadwellntbap`, `denverton`, `geminilake`, `purley`, `r1000`, `v1000` | 4.x | 7.2, 7.3, 7.4 | — |
+| `epyc7002` | 5.x | 7.2, 7.3, 7.4 | 7.2, 7.3, 7.4 |
+| `geminilakenk`, `r1000nk`, `v1000nk` | 5.x | 7.2, 7.3, 7.4 | 7.3, 7.4 |
+| `epyc7003`, `icelaked` *(beta)* | 5.x | 7.4 | 7.4 |
+| `epyc7003ntb` | 5.x | 7.4 | 7.4 |
 
-`epyc7003ntb` is the PAS7700 on DSM Enterprise, in Arc only. An SSD cache is not supported on it.
+`epyc7003ntb` *(beta)* is the PAS7700 on DSM Enterprise, in Arc only. An SSD cache is not supported on it. The models of `epyc7003` and `icelaked` have no Synology online services.
 
-The platforms and models come from [arc-configs](https://github.com/AuxXxilium/arc-configs); the menu shows which models fit the machine.
+The platforms and models come from [arc-configs](https://github.com/AuxXxilium/arc-configs); the Model step shows which models fit the machine.
 
-A custom kernel replaces Synology's stock kernel: `legacy` adds hybrid CPU and wider hardware support, and runs under Hyper-V. Pick it under Kernel in the menu when it is shipped for your version.
+A custom kernel replaces Synology's own: it adds hybrid CPU support, the newest graphics (Intel up to Core Ultra 300 and Arc B, AMD up to RX 9000) and wider hardware support, runs on processors without BMI2 or MOVBE, and runs under Hyper-V. New setups start with it where it is available; you can change it under **Kernel** on the Model step.
 
 ---
 
@@ -89,15 +92,20 @@ Arc also runs in Docker, through a QEMU VM — see [docker.md](docker.md).
 
 ## ⬆️ Updates
 
-Arc updates itself. Under **Update**, **Update Loader** replaces the loader's files in place and keeps your configuration; **Upgrade Loader** reflashes it. Both fetch the latest release or the beta, together with addons, modules, configs, patches and kernels. **Update Dependencies** fetches only those.
+Arc updates itself. Under **Update**:
 
-No internet on the machine? Arc can also update offline from an update file from the [releases](https://github.com/AuxXxilium/arc/releases/latest).
+* **Loader** — **Update** replaces the loader's files in place and keeps your configuration; **Restart now** then builds the loader with the new version and starts DSM. **Upgrade** *(advanced mode)* writes the whole image again, and the settings start over
+* **Dependencies** *(expert options)* — fetches only newer addons, modules, configs, patches and kernels
+* **Previous version** — an update keeps what it replaces, so you can go back in one step, here or in the boot menu. **Go back by itself** does it for you when DSM does not come up after an update
+* **From a file** — no internet on the machine? Take `update-<version>.zip` from the [releases](https://github.com/AuxXxilium/arc/releases/latest)
+
+Coming from Arc 4.x? Write the new boot image instead of updating, then set up the loader once more. Your DSM and your data stay as they are.
 
 ---
 
 ## 📚 Documentation
 
-* [Documentation](https://xpenology.tech/wiki) — **read this first**
+* [Documentation](https://xpenology.tech/documentation) — **read this first**
 
 ---
 
