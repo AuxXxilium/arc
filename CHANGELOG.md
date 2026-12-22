@@ -32,6 +32,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 - The sidebar, its page menu on a phone and the lists of pages beside it (Update, DSM Tools, System) mark the page that is open with a raised grey step and its icon on a filled tile, instead of a bar down the left edge.
 - New hardware in the loader: the onboard Intel network card of Panther Lake boards, the Realtek network chips RTL8125K, RTL8125CP and RTL9151A, the USB network adapter TRENDnet TUC-ET2G v2.0, the NVMe SSD Memblaze PBlaze5 (it showed no disk) and the wireless receivers of EWEADN mice and Keychron keyboards. Which of them DSM can use as well depends on its own drivers.
 - USB network adapters with the RTL8156B chip could show no link in the loader; they connect again. The NVMe SSDs Micron 2200 and UMIS AM6B0, and Samsung SATA SSDs on AMD controllers, are read without errors in the loader.
+- The PAS7700 and PAS7700C are no longer supported. If you use one of them, stay on the version you have, and do not update only the dependencies either. If you do update, Arc says so instead of building: choose another model, or go "Back to the previous version" on the Update page or in the boot menu. The previous version is there when you come from Arc 5.0.15 or newer and the loader disk had room for it.
 
 ## 5.0.15
 

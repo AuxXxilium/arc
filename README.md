@@ -68,9 +68,8 @@ Sign in as **root** with the password **arc**, and change it in the account menu
 | `epyc7002` | 5.x | 7.2, 7.3, 7.4 | 7.2, 7.3, 7.4 |
 | `geminilakenk`, `r1000nk`, `v1000nk` | 5.x | 7.2, 7.3, 7.4 | 7.3, 7.4 |
 | `epyc7003`, `icelaked` *(beta)* | 5.x | 7.4 | 7.4 |
-| `epyc7003ntb` | 5.x | 7.4 | 7.4 |
 
-`epyc7003ntb` *(beta)* is the PAS7700 on DSM Enterprise, in Arc only. An SSD cache is not supported on it. The models of `epyc7003` and `icelaked` have no Synology online services.
+The models of `epyc7003` and `icelaked` have no Synology online services.
 
 The platforms and models come from [arc-configs](https://github.com/AuxXxilium/arc-configs); the Model step shows which models fit the machine.
 
