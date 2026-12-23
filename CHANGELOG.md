@@ -4,6 +4,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+- The loader's SSH server was updated to the current version, closing a known security issue. Nothing changes in how you reach the loader.
 - A start of DSM that worked could still be counted as failed, because DSM kept the loader from noting it at that moment. After a few such starts Arc could offer or start the previous version without cause. A working start is now always noted.
 - A rare failed DSM start, where DSM's kernel found its ramdisk damaged and then waited silently for ever, now restarts the computer after 5 seconds, and the loader starts DSM again.
 - A power cut during an update of Arc no longer leaves a loader that does not start. The new version is written beside the installed one and takes its place in one step, so the computer starts with the complete old version or the complete new one. If the power goes after that step, the next start finishes the update by itself and then builds and starts DSM. The page says what happened, and offers the update again where nothing had changed yet. The same goes for the update of the dependencies and for going back to the previous version. The update to this version is still installed by the Arc you have now: do not switch the computer off while it runs.
