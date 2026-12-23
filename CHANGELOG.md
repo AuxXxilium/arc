@@ -4,6 +4,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.16
+
+*2026-12-23*
+
 - The loader's SSH server was updated to the current version, which closes a known security issue. Only root can sign in there; how you reach the loader stays the same.
 - A start of DSM that worked could still be counted as failed, because DSM kept the loader from noting it at that moment. After a few such starts Arc could offer or start the previous version without cause. A working start is now always noted.
 - A rare failed DSM start, where DSM's kernel found its ramdisk damaged and then waited silently for ever, now restarts the computer after 5 seconds, and the loader starts DSM again.
