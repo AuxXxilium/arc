@@ -36,6 +36,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 - USB network adapters with the RTL8156B chip could show no link in the loader; they connect again. The NVMe SSDs Micron 2200 and UMIS AM6B0, and Samsung SATA SSDs on AMD controllers, are read without errors in the loader.
 - The PAS7700 and PAS7700C are no longer supported. If you use one of them, stay on the version you have, and do not update only the dependencies either. If you do update, Arc says so instead of building: choose another model, or go "Back to the previous version" on the Update page or in the boot menu. The previous version is there when you come from Arc 5.0.15 or newer and the loader disk had room for it.
 - An automated build no longer stops with "Offline Mode: DSM Boot File is missing" when the location service ip-api.com is blocked (by a DNS filter, for example), slow or refuses the request. Only the servers Arc downloads from decide whether it is online, and they are asked twice. The time zone and the keyboard are looked up in the background, and only as long as none is set; the page and a build never wait for it.
+- A computer without internet builds with what is on the loader. Only DSM's boot file for the chosen model and DSM version may be missing: the page names the file with its link, takes it as an upload (download it on another device) and checks it. An automatic build no longer stops there; it waits, also for the internet to come back, then goes on by itself and starts DSM.
 
 ## 5.0.15
 
