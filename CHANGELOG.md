@@ -4,6 +4,8 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+- DSM in a virtual machine can use a shared Intel graphics unit again (with the custom kernels): a share (SR-IOV) of an 11th to 14th generation Intel iGPU, passed in by a Proxmox or Ignis host, is found by itself and encodes and decodes videos. Since the custom kernels of 13 December the driver did not start on such a share. A graphics unit passed through as a whole works as before.
+
 ## 5.0.16
 
 *2026-12-23*
