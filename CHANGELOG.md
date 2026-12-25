@@ -10,7 +10,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 - Arc's page opens faster, above all over a slow connection: it is sent compressed, the browser keeps it, and only the language in use is loaded.
 - In the menu looks One UI and Corner, the open page lies on a light tint of its group's color instead of grey.
 - Arc starts on a computer without any graphics in BIOS mode, such as a virtual machine without a display. The boot menu was very slow there, and the start ended in a restart, over and over. The menu then appears on the serial console only.
-- DSM 7.4.1 for the FS6420, HD6500 and RS11626xs+ can be installed from the internet again. Synology replaced the files of these models on its server with Update 1, so the installer refused them. They are now listed as 7.4.1-90080-1. An installed DSM is not touched.
+- DSM 7.4.1 Update 1 for the FS6420, HD6500 and RS11626xs+ is in the list as 7.4.1-90080-1. Synology put it in place of the first 7.4.1 file on its server. A loader set to the first 7.4.1 still builds, and an installed DSM is not touched.
 - curl and OpenSSL in the loader were updated, which closes known security issues.
 
 ## 5.0.16
