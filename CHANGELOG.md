@@ -4,7 +4,14 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
-- DSM in a virtual machine can use a shared Intel graphics unit again (with the custom kernels): a share (SR-IOV) of a 12th to 14th generation Intel iGPU, or of an 11th generation one in laptops and mini PCs (Tiger Lake), passed in by a Proxmox or Ignis host, is found by itself and encodes and decodes videos. Since the custom kernels of 13 December the driver did not start on such a share. A graphics unit passed through as a whole works as before.
+- With the custom kernel, DSM in a virtual machine can use a shared Intel graphics unit (SR-IOV) again, to encode and decode videos. The host shares the graphics unit, on Proxmox for example, and passes one share into the machine; DSM finds it by itself. This works with Tiger Lake (11th generation in laptops and mini PCs), with the 12th to 14th generation and with Alder Lake-N, on the platforms epyc7002, epyc7003, geminilakenk, icelaked, r1000nk and v1000nk. The 10th generation and older and Rocket Lake (11th generation desktop) cannot share their graphics. Since the custom kernels of 13 December the driver did not start on such a share. A graphics unit passed through as a whole works as before. Synology's official kernel cannot use a share: choose the custom kernel in the Model step.
+- When two or more machines convert videos on the same shared graphics unit at the same time, the host has to give each of them a longer time slice. Without it, conversions stop with an error or the pictures come out damaged. The documentation says how to set it on Proxmox.
+- With the custom kernel, converting HDR videos to normal colors on the graphics unit (tone mapping through OpenCL or Vulkan, as ffmpeg and Jellyfin do it) works again.
+- Arc's page opens faster, above all over a slow connection: it is sent compressed, the browser keeps it, and only the language in use is loaded.
+- In the menu looks One UI and Corner, the open page lies on a light tint of its group's color instead of grey.
+- Arc starts on a computer without any graphics in BIOS mode, such as a virtual machine without a display. The boot menu was very slow there, and the start ended in a restart, over and over. The menu then appears on the serial console only.
+- DSM 7.4.1 for the FS6420, HD6500 and RS11626xs+ can be installed from the internet again. Synology replaced the files of these models on its server with Update 1, so the installer refused them. They are now listed as 7.4.1-90080-1. An installed DSM is not touched.
+- curl and OpenSSL in the loader were updated, which closes known security issues.
 
 ## 5.0.16
 
