@@ -4,6 +4,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.17
+
+*2026-12-25*
+
 - With the custom kernel, DSM in a virtual machine can use a shared Intel graphics unit (SR-IOV) again, to encode and decode videos. The host shares the graphics unit, on Proxmox for example, and passes one share into the machine; DSM finds it by itself. This works with Tiger Lake (11th generation in laptops and mini PCs), with the 12th to 14th generation and with Alder Lake-N, on the platforms epyc7002, epyc7003, geminilakenk, icelaked, r1000nk and v1000nk. The 10th generation and older and Rocket Lake (11th generation desktop) cannot share their graphics. Since the custom kernels of 13 December the driver did not start on such a share. A graphics unit passed through as a whole works as before. Synology's official kernel cannot use a share: choose the custom kernel in the Model step.
 - When two or more machines convert videos on the same shared graphics unit at the same time, the host has to give each of them a longer time slice. Without it, conversions stop with an error or the pictures come out damaged. The documentation says how to set it on Proxmox.
 - With the custom kernel, converting HDR videos to normal colors on the graphics unit (tone mapping through OpenCL or Vulkan, as ffmpeg and Jellyfin do it) works again.
