@@ -4,10 +4,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
-- The Model step has an overview of all platforms: what each one is good for, how many CPU threads it can use, what works with HBA, RAID, NVMe, USB and GPU, and whether it fits this computer. You can switch between pictures and the list; phones start with the list.
-- The recommendation no longer calls platforms "Intel" or "AMD Ryzen" platforms: they run on computers of both makers. What Arc recommends is unchanged.
+- The Model step has an overview of all platforms: which models it has, how many CPU threads it can use, what works with HBA, RAID, NVMe, USB and GPU, and whether it fits this computer. Every platform takes up to 26 drives. You can switch between pictures and the list; phones start with the list.
+- The recommendation no longer calls platforms "Intel" or "AMD Ryzen" platforms: they run on computers of both makers.
 - On AMD computers with a Marvell 88SE9230 SATA controller, such as the HPE MicroServer Gen10, the controller could hang while Arc was starting, and its disks were missing in Arc and in DSM. The loader now lets the controller reach the memory directly.
-- The Model step says correctly which SAS controllers work: DSM has no driver for LSI/Broadcom ones on geminilake, r1000 and v1000, and those of other makers are experimental there. On purley and broadwellnkv2 all of them are experimental. Before, all five were only called experimental.
+- The Model step says correctly which SAS controllers work. With an LSI/Broadcom SAS controller in the computer, geminilake, r1000 and v1000 are shown as not fitting and are no longer recommended: these platforms do not support it. You can still choose them. SAS controllers of other makers are experimental there, and all of them on purley and broadwellnkv2.
 - The Model step no longer says that NVMe volumes need a 5.x platform. They work on the 4.x platforms too, with the add-on nvmevolume. On apollolake, broadwell, broadwellnk, broadwellntbap and denverton you choose it yourself under Extras. What Arc recommends and chooses is unchanged.
 - System Info: copied, downloaded and backed up, MAC addresses and serial numbers show only their last four characters, and so does the console. On the page a button shows them whole.
 - The logs you download on the System Info page no longer contain secrets: root's password hash from the setrootpw addon, the access token, webhook addresses, passwords and keys are taken out. Serial numbers and MAC addresses show only their last four characters. If you posted such an archive in public with setrootpw in use, choose a new root password.
