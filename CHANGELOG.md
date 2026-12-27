@@ -5,6 +5,8 @@ What each Arc release brings, the newest first. Arx releases have their own list
 ## Next
 
 - The Model step has an overview of all platforms: which models it has, how many CPU threads it can use, what works with HBA, RAID, NVMe, USB and GPU, and whether it fits this computer. Every platform takes up to 26 drives. You can switch between pictures and the list; phones start with the list.
+- Beside the platforms a card shows what the chosen platform supports, and its models: with Arc Patch, without Arc Patch, not tested, and those that do not fit this computer. Models without an Arc Patch are also marked by color in the overview.
+- System Info draws the storage and the network as Arc Control does: every drive hangs on its controller, the loader's own drive too, and network cards have the name of their chip.
 - The recommendation no longer calls platforms "Intel" or "AMD Ryzen" platforms: they run on computers of both makers.
 - On AMD computers with a Marvell 88SE9230 SATA controller, such as the HPE MicroServer Gen10, the controller could hang while Arc was starting, and its disks were missing in Arc and in DSM. The loader now lets the controller reach the memory directly.
 - The Model step says correctly which SAS controllers work. With an LSI/Broadcom SAS controller in the computer, geminilake, r1000 and v1000 are shown as not fitting and are no longer recommended: these platforms do not support it. You can still choose them. SAS controllers of other makers are experimental there, and all of them on purley and broadwellnkv2.
