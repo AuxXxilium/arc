@@ -4,6 +4,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+- On AMD computers with a Marvell 88SE9230 SATA controller, such as the HPE MicroServer Gen10, the controller could hang while Arc was starting, and its disks were missing in Arc and in DSM. The loader now lets the controller reach the memory directly.
 - The Model step says correctly which SAS controllers work: DSM has no driver for LSI/Broadcom ones on geminilake, r1000 and v1000, and those of other makers are experimental there. On purley and broadwellnkv2 all of them are experimental. Before, all five were only called experimental.
 - The Model step no longer says that NVMe volumes need a 5.x platform. They work on the 4.x platforms too, with the add-on nvmevolume. On apollolake, broadwell, broadwellnk, broadwellntbap and denverton you choose it yourself under Extras. What Arc recommends and chooses is unchanged.
 
