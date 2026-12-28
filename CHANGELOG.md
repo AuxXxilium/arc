@@ -13,7 +13,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 - The Model step no longer says that NVMe volumes need a 5.x platform. They work on the 4.x platforms too, with the add-on nvmevolume. On apollolake, broadwell, broadwellnk, broadwellntbap and denverton you choose it yourself under Extras. What Arc recommends and chooses is unchanged.
 - System Info: copied, downloaded and backed up, MAC addresses and serial numbers show only their last four characters, and so does the console. On the page a button shows them whole.
 - The logs you download on the System Info page no longer contain secrets: root's password hash from the setrootpw addon, the access token, webhook addresses, passwords and keys are taken out. Serial numbers and MAC addresses show only their last four characters. If you posted such an archive in public with setrootpw in use, choose a new root password.
-- With an Intel GPU of the 11th generation or newer, DSM could freeze with the custom and the official 5.x kernel after some hours when the GPU was in use, for example by Plex or an AI model, and memory ran low. The graphics driver now gives its memory back correctly.
+- With an Intel GPU of the 11th generation or newer, DSM with the custom kernel could freeze after some hours when the GPU was in use, for example by Plex or an AI model, and memory ran low. The graphics driver now gives its memory back correctly.
 - Intel I226 network cards: a power saving mode of the card that can lose packets is switched off before DSM starts, if the BIOS has it on.
 
 ## 5.0.17
