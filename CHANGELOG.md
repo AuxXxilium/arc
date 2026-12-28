@@ -4,6 +4,8 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+- Hardware Check: a network or storage card that has a driver but does not respond to it is now shown as "Does not answer" instead of "Supported", with a note on what to check in the BIOS.
+
 ## 5.0.18
 
 *2026-12-28*
