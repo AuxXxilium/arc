@@ -14,6 +14,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 - System Info: copied, downloaded and backed up, MAC addresses and serial numbers show only their last four characters, and so does the console. On the page a button shows them whole.
 - The logs you download on the System Info page no longer contain secrets: root's password hash from the setrootpw addon, the access token, webhook addresses, passwords and keys are taken out. Serial numbers and MAC addresses show only their last four characters. If you posted such an archive in public with setrootpw in use, choose a new root password.
 - With an Intel GPU of the 11th generation or newer, DSM with the custom kernel could freeze after some hours when the GPU was in use, for example by Plex or an AI model, and memory ran low. The graphics driver now gives its memory back correctly.
+- Intel I226 network cards: a power saving mode of the card that can lose packets is switched off before DSM starts, if the BIOS has it on.
 
 ## 5.0.17
 
