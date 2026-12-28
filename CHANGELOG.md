@@ -7,6 +7,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 - Graphics of 12th and 13th generation Intel mobile processors (Alder Lake-P and Raptor Lake-P, such as the i9-12900H) start without switching on GPU Passthrough. Before, their firmware could fail to load and the GPU stayed unusable in DSM.
 - Intel graphics whose memory protection (VT-d) was already on before DSM started, as on some computers with Thunderbolt or USB4, could stay blocked without GPU Passthrough. The loader no longer switches it on itself, and where the BIOS did, it lets DSM take it over.
 - Hardware Check: a network or storage card that has a driver but does not respond to it is now shown as "Does not answer" instead of "Supported", with a note on what to check in the BIOS.
+- Newer drivers for network cards: Realtek (1, 2.5, 5 and 10 Gbit and USB adapters), Intel (1 to 100 Gbit) and QLogic FastLinQ, and for Thunderbolt networking. A few more cards are recognized, with the official kernel Intel's E835, with the custom kernel more QLogic FastLinQ cards and a USB adapter of ASUS.
 
 ## 5.0.18
 
