@@ -10,6 +10,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 - Remote Assistance through sshx is gone.
 - sshx is no longer in the DSM installer either.
 - **Encrypted volumes without a TPM.** On models such as DS925+, DS1525+, DS1825+, DS225+, DS425+ and DS725+, DSM only made an encrypted volume if the PC had a TPM. Now it works without one. Volumes your PC's TPM already protects keep working as before.
+- **System Info is easier to read:** colours for processor, memory, network and disks, the network card shows with one corner how all ports are, and only a faulty one is marked. Buttons such as Refresh, Copy and Download are symbols. The menu on the left ends after its last entry.
 
 ## 5.0.20
 
