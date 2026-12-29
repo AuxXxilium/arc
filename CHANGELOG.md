@@ -4,6 +4,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.20
+
+*2026-12-29*
+
 **If you use the custom kernel, build DSM again in the loader after this update.** Only then does DSM get the new kernel with the security fixes. Your data and settings stay.
 
 - With the custom kernel, a security gap is closed: specially prepared, fragmented IPv6 packets could pass the DSM firewall's rules (CVE-2026-139281). It affects only computers reachable over IPv6. The official DSM kernel still has the gap until Synology fixes it.
