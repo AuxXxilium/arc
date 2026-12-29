@@ -5,6 +5,8 @@ What each Arc release brings, the newest first. Arx releases have their own list
 ## Next
 
 - With the custom kernel, a security gap is closed: specially prepared, fragmented IPv6 packets could pass the DSM firewall's rules (CVE-2026-139281). It affects only computers reachable over IPv6. The official DSM kernel still has the gap until Synology fixes it.
+- With the custom kernel, AMD Ryzen and EPYC gain: a computer that is mostly idle reacts faster, and one busy program is no longer slowed down while the other cores sleep.
+- With the custom kernel, Intel's Celeron N4500, N5105, N6005 and related processors (Jasper Lake and Elkhart Lake) wake up faster from idle, which can make the network faster.
 
 ## 5.0.19
 
