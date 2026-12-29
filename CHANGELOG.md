@@ -14,7 +14,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
   - Data rate meanwhile: up to 90 % more (60 → 114 GB/s)
 - With the custom kernel, Intel's Celeron N4500, N5105, N6005 and related processors (Jasper Lake and Elkhart Lake) wake up faster from idle, which can make the network faster.
 - With the custom kernel, fragmented IPv6 packets with further extension headers arrive complete again; before, some of them were lost when the firewall or Docker was in use (CVE-2026-157642).
-- **With the custom kernel, encrypted volumes are faster and need less computing power.** On processors with VAES (Intel from the 12th generation, AMD from Ryzen 5000) the encryption reads up to 39 % and writes up to 31 % faster, with up to 28 % less load. Others with AVX gain less. Where the drives are the limit, the load drops above all. Existing volumes need no change. Encrypted shared folders use another method and stay as they are.
+- **With the custom kernel, encrypted volumes are faster and need less computing power.** On processors with VAES (such as Intel Core of the 12th generation, AMD Ryzen 5000 and newer ones) the encryption reads up to 39 % and writes up to 31 % faster, with up to 28 % less load. Others with AVX gain less. Where the drives are the limit, the load drops above all. Existing volumes need no change. Encrypted shared folders use another method and stay as they are.
 - With the custom kernel, RAID 6 and SHR-2 write small changes faster on computers where DSM had chosen a slow way of calculating the parity.
 
 ## 5.0.19
