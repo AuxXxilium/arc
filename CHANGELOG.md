@@ -4,6 +4,8 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+- With the custom kernel, a security gap is closed: specially prepared, fragmented IPv6 packets could pass the DSM firewall's rules (CVE-2026-139281). It affects only computers reachable over IPv6. The official DSM kernel still has the gap until Synology fixes it.
+
 ## 5.0.19
 
 *2026-12-28*
