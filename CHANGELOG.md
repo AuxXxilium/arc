@@ -4,6 +4,8 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+**If you use the custom kernel, build DSM again in the loader after this update.** Only then does DSM get the new kernel with the security fixes. Your data and settings stay.
+
 - With the custom kernel, a security gap is closed: specially prepared, fragmented IPv6 packets could pass the DSM firewall's rules (CVE-2026-139281). It affects only computers reachable over IPv6. The official DSM kernel still has the gap until Synology fixes it.
 - **With the custom kernel, AMD Ryzen and EPYC are much faster out of idle.** Sleeping cores no longer slow down the busy ones. The gain is largest where the BIOS offers deep sleep states, above all on mobile processors.
   - Waking a core: up to 83 % faster (13.4 → 2.3 µs)
@@ -11,6 +13,9 @@ What each Arc release brings, the newest first. Arx releases have their own list
   - Memory access while other cores sleep briefly: up to 91 % faster (113.7 → 9.9 ns)
   - Data rate meanwhile: up to 90 % more (60 → 114 GB/s)
 - With the custom kernel, Intel's Celeron N4500, N5105, N6005 and related processors (Jasper Lake and Elkhart Lake) wake up faster from idle, which can make the network faster.
+- With the custom kernel, fragmented IPv6 packets with further extension headers arrive complete again; before, some of them were lost when the firewall or Docker was in use (CVE-2026-157642).
+- **With the custom kernel, encrypted volumes are faster and need less computing power.** On processors with VAES (Intel from the 12th generation, AMD from Ryzen 5000) the encryption reads up to 39 % and writes up to 31 % faster, with up to 28 % less load. Others with AVX gain less. Where the drives are the limit, the load drops above all. Existing volumes need no change. Encrypted shared folders use another method and stay as they are.
+- With the custom kernel, RAID 6 and SHR-2 write small changes faster on computers where DSM had chosen a slow way of calculating the parity.
 
 ## 5.0.19
 
