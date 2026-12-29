@@ -4,6 +4,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.21
+
+*2026-12-29*
+
 - **The loader's page is on HTTPS only.** Old addresses lead there by themselves. Your browser warns once, because the loader makes its own certificate. The screen of the loader shows the fingerprint to compare, all of it is under System, Encryption.
 - **Recovery mode asks for a sign-in.** Terminal and files are on one HTTPS page, with your loader password. The system partition is mounted there. The boot log and the clean-up of the system partition are there too, no longer open to everybody in your network.
 - After "Start DSM" a page tells you when DSM is ready.
