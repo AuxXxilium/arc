@@ -4,6 +4,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+- **The loader speaks Turkish.** The page follows your browser's language, or pick Türkçe in the account menu. English fills in whatever is missing. Corrections are welcome.
+- On a phone, a long press on a file or folder opens its menu.
+- Hardware Check no longer warns about missing firmware files for Marvell AQtion network cards.
+
 ## 5.0.21
 
 *2026-12-30*
