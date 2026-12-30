@@ -4,6 +4,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.22
+
+*2026-12-30*
+
 - **Security: many known holes in the network and file parts of the DSM kernels are closed**, among them the IPv6, firewall and NFS server code. The custom kernels have the most of it.
 - With the official kernel the same fixes come through our modules, as far as a module can reach. Three known holes (CVE-2026-43198, CVE-2026-72421, CVE-2026-98549) sit in the fixed part of Synology's kernel, so we recommend the custom kernel.
 - Security: the kernel of the loader, the terminal and the files page of the recovery mode, and the fan control are up to date.
