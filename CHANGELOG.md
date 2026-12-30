@@ -4,6 +4,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+- **Security: many known holes in the network and file parts of the DSM kernels are closed**, among them the IPv6, firewall and NFS server code. The custom kernels have the most of it.
+- With the official kernel the same fixes come through our modules, as far as a module can reach. Three known holes (CVE-2026-43198, CVE-2026-72421, CVE-2026-98549) sit in the fixed part of Synology's kernel, so we recommend the custom kernel.
+- Security: the kernel of the loader, the terminal and the files page of the recovery mode, and the fan control are up to date.
+- The update is about 25 MB smaller.
 - **The loader speaks Turkish.** The page follows your browser's language, or pick Türkçe in the account menu. English fills in whatever is missing. Corrections are welcome.
 - On a phone, a long press on a file or folder opens its menu.
 - Hardware Check no longer warns about missing firmware files for Marvell AQtion network cards.
