@@ -6,7 +6,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## 5.0.21
 
-*2026-12-29*
+*2026-12-30*
 
 - **The loader's page is on HTTPS only.** Old addresses lead there by themselves. Your browser warns once, because the loader makes its own certificate. The screen of the loader shows the fingerprint to compare, all of it is under System, Encryption.
 - **Recovery mode asks for a sign-in.** Terminal and files are on one HTTPS page, with your loader password. The system partition is mounted there. The boot log and the clean-up of the system partition are there too, no longer open to everybody in your network.
@@ -14,6 +14,7 @@ What each Arc release brings, the newest first. Arx releases have their own list
 - Remote Assistance through sshx is gone.
 - sshx is no longer in the DSM installer either.
 - **Encrypted volumes without a TPM.** On models such as DS925+, DS1525+, DS1825+, DS225+, DS425+ and DS725+, DSM only made an encrypted volume if the PC had a TPM. Now it works without one. Volumes your PC's TPM already protects keep working as before.
+- **More DSM versions to choose from**, among them DSM 7.4.1 with Update 2 for DS725neo+, DS925neo+, DS1525neo+, DS1825neo+, FS6420, HD6500 and RS11626xs+. Also newer updates of DSM 7.3.2, 7.2.2 and 7.2.1 for many models.
 - Restarting right after DSM was rebuilt, from Arc Control or DSM, is safe: the restart waits until the loader has finished writing to its disk.
 - **System Info is easier to read:** colours for processor, memory, network and disks, the network card shows with one corner how all ports are, and only a faulty one is marked. Buttons such as Refresh, Copy and Download are symbols. The menu on the left ends after its last entry.
 
