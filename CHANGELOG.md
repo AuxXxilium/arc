@@ -4,7 +4,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
-- **Drives added later no longer stay "Unverified".** A drive that was plugged in while DSM was running was shown as unverified, and its storage pool as "At risk", until the next restart. DSM now accepts it within seconds, and drives that are already affected are put right.
+**Build DSM again in the loader after this update.** Only then does DSM get the drive fix and the new kernel. Your data and settings stay.
+
+- **Drives added later no longer stay "Unverified".** A drive that was not there at the first start, or that showed up a little later than the others, was never entered in DSM's drive list: it was shown as unverified after every restart, and its storage pool as "At risk". Now every drive is taken up, also one plugged in while DSM is running, and drives that are already affected are put right.
+- Security: the custom kernel closes a gap that could be reached over the network (CVE-2026-157840) and one in the connection tracking for VPN (CVE-2026-31414). With DSM's own kernel the first one stays open until Synology closes it.
 - With the dark look on, the page is dark from the first moment.
 
 ## 5.0.22
