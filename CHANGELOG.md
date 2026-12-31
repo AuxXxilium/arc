@@ -4,6 +4,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.23
+
+*2026-12-31*
+
 **Build DSM again in the loader after this update.** Only then does DSM get the drive fix and the new kernel. Your data and settings stay.
 
 - **Drives added later no longer stay "Unverified".** A drive that was not there at the first start, or that showed up a little later than the others, was never entered in DSM's drive list: it was shown as unverified after every restart, and its storage pool as "At risk". Now every drive is taken up, also one plugged in while DSM is running, and drives that are already affected are put right.
