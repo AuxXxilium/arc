@@ -4,6 +4,8 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+- **Your own DNS server in the loader is now the only one it asks.** Until now Arc asked Google's servers first, even when you had set one. Without your own it asks the one from your router, and Google's only as a reserve. DSM is not affected.
+
 ## 5.0.24
 
 *2027-01-01*
