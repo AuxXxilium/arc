@@ -4,6 +4,10 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+## 5.0.24
+
+*2027-01-01*
+
 **If you use the custom kernel, build DSM again in the loader after this update.** Only then does DSM get the new kernel. Your data and settings stay.
 
 - **The custom kernel is faster.** Compared with DSM's own kernel on an Intel Core i5-14400:
