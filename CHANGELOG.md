@@ -4,6 +4,18 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+**If you use the custom kernel, build DSM again in the loader after this update.** Only then does DSM get the new kernel. Your data and settings stay.
+
+- **The custom kernel is faster.** Compared with DSM's own kernel on an Intel Core i5-14400:
+  - Storage operations per second (4K, measured in memory): 57% more when reading, 43% more when writing
+  - Web server: 6% more requests, and the slowest 1% are answered 12% sooner
+  - Web server with little load: about 45% less energy for each request
+  - Databases and many small tasks are about as fast as before
+- **Processors with performance and efficiency cores:** a task now goes to a free performance core first, then to an efficiency core, and only then to the second thread of a busy core. A single task on an efficiency core needs more power than with DSM's own kernel.
+- **The Performance mode works again on newer Intel processors.** With the custom kernel the processor ignored it and kept choosing its own clock. The other modes work as before.
+- **A shorter boot menu.** The first page has only what you need, everything else is under "Extras": verbose config mode, recovery, reinstall, UEFI settings, RAM test, waiting time and video mode. Restarts into one of these from DSM work as before.
+- The loader's page shows problems more calmly: a gentle tint and a dot instead of coloured corners.
+
 ## 5.0.23
 
 *2026-12-31*
