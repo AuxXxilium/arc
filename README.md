@@ -39,7 +39,7 @@ Arc turns an x86-64 PC, server or VM into a DSM 7.x machine. You write it to a d
 * **Addons and modules** — addons grouped by category (stable and beta); every driver module goes into the build, with one switch to leave the GPU drivers out
 * **Hardware options** — command line and synoinfo, network card order, fan control, CPU scaling governor, GPU passthrough (IOMMU), USB disks as internal, eMMC and SATA DOM boot
 * **DSM tools** — for an installed DSM: reset a password or add a user, reset the network, allow a DSM downgrade, force-enable SSH, clear blocked addresses and the update cache, back up the hardware key, Format Disks *(advanced mode)*
-* **Web tools** — a terminal and a file manager in the browser *(expert options)*, and remote assistance for support
+* **Web tools** — a terminal and a file manager in the browser *(expert options)*
 * **Loader tools** — restore settings, optional online backup, static address, loader port, network diagnosis, clone the loader to another disk, offline mode
 * **Updates itself** — from the GitHub release or from an update file, and goes back to the previous version in one step
 
