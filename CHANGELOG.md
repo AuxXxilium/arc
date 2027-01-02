@@ -4,6 +4,9 @@ What each Arc release brings, the newest first. Arx releases have their own list
 
 ## Next
 
+**If you use the custom kernel, build DSM again in the loader after this update.** Only then does DSM get the corrected kernel. Your data and settings stay.
+
+- **Important for ext4: a fault of the custom kernel could lose data.** It concerns the custom kernels for the 5.x platforms (for example SA6400, DS425+, DS1825+) since October 2026. When a program wrote to ext4 directly to the drive, past the memory (`O_DIRECT`), one block after the other, every block landed in the same place, without an error. Btrfs volumes, ordinary copies and network shares are not affected, and neither is DSM's own kernel. If you made copies or images onto an ext4 volume with such a program, for example `dd` with `oflag=direct`, please check them and make them again. Thank you, Jay187, for the excellent report.
 - **Your own DNS server in the loader is now the only one it asks.** Until now Arc asked Google's servers first, even when you had set one. Without your own it asks the one from your router, and Google's only as a reserve. DSM is not affected.
 
 ## 5.0.24
